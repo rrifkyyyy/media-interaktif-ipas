@@ -1,0 +1,3216 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petualangan Energi Matahari – IPAS Kelas 4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --sky: #dff5ff;
+      --blue: #1677be;
+      --deep-blue: #075b9f;
+      --sun: #ffc928;
+      --orange: #ff8b2b;
+      --leaf: #2fa35c;
+      --ink: #15324b;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      width: 100%;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      background: var(--sky);
+    }
+    button, input, textarea { font: inherit; }
+    button {
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    button:disabled { cursor: not-allowed; opacity: 0.52; transform: none !important; box-shadow: none !important; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+      outline: 4px solid #ff8b2b; outline-offset: 3px;
+    }
+
+    /* Efek Gelombang Klik (Ripple) di Semua Tombol */
+    .ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.55);
+      transform: scale(0);
+      animation: rippleAnim 0.55s linear;
+      pointer-events: none;
+    }
+    @keyframes rippleAnim {
+      to { transform: scale(4); opacity: 0; }
+    }
+
+    .app-shell { width: 100%; min-height: 100vh; overflow-x: hidden; background: var(--sky); display: flex; flex-direction: column; position: relative; }
+    .sky-pattern {
+      background: linear-gradient(180deg, #b8e8ff 0%, #dff5ff 45%, #eefbe8 100%);
+      background-image:
+        radial-gradient(circle at 8% 12%, rgba(255,255,255,.92) 0 32px, transparent 33px),
+        radial-gradient(circle at 12% 15%, rgba(255,255,255,.92) 0 22px, transparent 23px),
+        radial-gradient(circle at 88% 10%, rgba(255,255,255,.8) 0 40px, transparent 41px),
+        radial-gradient(circle at 83% 13%, rgba(255,255,255,.8) 0 26px, transparent 27px),
+        linear-gradient(180deg, #c2ecff 0%, #e4f7ff 55%, #e6f8ea 100%);
+    }
+    .page { display: none !important; width: 100%; animation: pageEnter .45s cubic-bezier(.22,1,.36,1) both; }
+    .page.active { display: block !important; }
+    .page.center-screen.active {
+      display: flex !important;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .content-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px; }
+    .lesson-card {
+      background: #fff;
+      border: 3px solid rgba(22,119,190,.15);
+      border-radius: 32px;
+      box-shadow: 0 12px 0 rgba(22,119,190,.09);
+      transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease;
+    }
+    .main-title {
+      font-family: "Fredoka", sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    /* Animasi Kapten Surya SVG Berputar */
+    .sun-svg-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform .25s cubic-bezier(.34,1.56,.64,1);
+    }
+    .sun-svg-wrap:hover { transform: scale(1.1); }
+    .sun-svg-wrap:active { transform: scale(0.95); }
+    .sun-rays-spin {
+      transform-origin: 60px 60px;
+      animation: spinRays 14s linear infinite;
+    }
+    .sun-rays-spin-fast {
+      transform-origin: 60px 60px;
+      animation: spinRays 2.4s linear infinite;
+    }
+    .sun-face-bob {
+      transform-origin: 60px 60px;
+      animation: bobFace 2.6s ease-in-out infinite;
+    }
+    .cloud-float { animation: cloudDrift 7s ease-in-out infinite; }
+    .cloud-float-slow { animation: cloudDrift 10s ease-in-out infinite reverse; }
+
+    /* Banner Penjelasan Kapten Surya di Setiap Halaman */
+    .captain-guide-box {
+      background: linear-gradient(135deg, #fff9db 0%, #ffffff 55%, #eefaff 100%);
+      border: 2.5px solid #ffd75e;
+      border-radius: 26px;
+      padding: 14px 18px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 6px 0 rgba(255, 201, 40, .2);
+      animation: cardStaggerIn .4s ease both;
+    }
+    .speech-bubble {
+      position: relative;
+      background: #ffffff;
+      border: 2px solid #bfe4f7;
+      border-radius: 20px;
+      padding: 11px 15px;
+      flex: 1;
+    }
+
+    /* ============================================================
+       PANGGUNG SIMULASI 3D LUAR ANGKASA (MATERI INTI 2)
+       ============================================================ */
+    .space-3d-viewport {
+      perspective: 1100px;
+      background: radial-gradient(ellipse at 18% 50%, #2a1845 0%, #0a1428 55%, #040812 100%);
+      border-radius: 26px;
+      border: 3px solid #2b4c7e;
+      position: relative;
+      overflow: hidden;
+      min-height: 270px;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 12px 24px rgba(7, 25, 55, 0.25);
+      user-select: none;
+    }
+    .space-3d-scene {
+      position: relative;
+      width: 100%;
+      min-height: 270px;
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease-out;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 32px;
+    }
+    /* Bintang latar 3D */
+    .space-stars-layer {
+      position: absolute;
+      inset: -20px;
+      background-image:
+        radial-gradient(2px 2px at 15% 22%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 28% 74%, #ffe599, transparent),
+        radial-gradient(2px 2px at 42% 18%, #bfe4f7, transparent),
+        radial-gradient(1.5px 1.5px at 56% 82%, #fff, transparent),
+        radial-gradient(2.5px 2.5px at 68% 28%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 79% 66%, #ffd75e, transparent),
+        radial-gradient(2px 2px at 88% 20%, #fff, transparent),
+        radial-gradient(1.5px 1.5px at 35% 48%, #fff, transparent),
+        radial-gradient(2px 2px at 62% 52%, #a2d9ff, transparent);
+      transform: translateZ(-60px);
+      animation: twinkleStars 3.5s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+    /* Garis Grid Orbit 3D */
+    .orbit-grid-3d {
+      position: absolute;
+      left: 5%;
+      right: 5%;
+      bottom: -35px;
+      height: 110px;
+      background-image:
+        linear-gradient(to right, rgba(96, 165, 250, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(96, 165, 250, 0.16) 1px, transparent 1px);
+      background-size: 28px 28px;
+      transform: rotateX(68deg) translateZ(-20px);
+      pointer-events: none;
+    }
+    /* Bola Matahari 3D */
+    .sun-sphere-3d {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fff7b2 0%, #ffd22b 35%, #ff8b2b 75%, #d9480f 100%);
+      box-shadow:
+        0 0 35px #ffb703,
+        0 0 70px rgba(255, 139, 43, 0.75),
+        inset -12px -12px 24px rgba(180, 50, 0, 0.65);
+      transform: translateZ(35px);
+      z-index: 5;
+      flex-shrink: 0;
+      animation: solarPulse3d 3s ease-in-out infinite;
+    }
+    .sun-corona-ring {
+      position: absolute;
+      inset: -16px;
+      border-radius: 50%;
+      border: 2px dashed rgba(255, 210, 43, 0.55);
+      animation: spinRays 12s linear infinite;
+    }
+    /* Jalur Sinar 3D & Foton */
+    .solar-corridor-3d {
+      position: relative;
+      flex: 1;
+      height: 90px;
+      margin: 0 -10px;
+      display: flex;
+      align-items: center;
+      transform: translateZ(20px);
+      z-index: 4;
+    }
+    .solar-beam-cone {
+      position: relative;
+      width: 0%;
+      height: 46px;
+      background: linear-gradient(90deg,
+        rgba(255, 224, 102, 0.92) 0%,
+        rgba(255, 183, 3, 0.65) 45%,
+        rgba(255, 243, 176, 0.85) 100%);
+      clip-path: polygon(0% 28%, 100% 0%, 100% 100%, 0% 72%);
+      filter: drop-shadow(0 0 14px rgba(255, 201, 40, 0.9));
+      opacity: 0;
+      border-radius: 0 20px 20px 0;
+    }
+    .solar-beam-cone.launching {
+      animation: beamShoot3d 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .solar-beam-cone.lit {
+      width: 100%;
+      opacity: 0.82;
+      animation: beamShimmer 2s ease-in-out infinite alternate;
+    }
+    .photon-spark {
+      position: absolute;
+      width: 12px;
+      height: 4px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 0 10px #fff, 0 0 18px #ffd22b;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .photon-spark.launching {
+      animation: photonTravel 1.8s cubic-bezier(0.25, 0.9, 0.35, 1) forwards;
+    }
+    /* Bola Planet Bumi 3D */
+    .earth-sphere-3d {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 28% 32%, #4cc9f0 0%, #1d70b8 48%, #08203e 92%);
+      box-shadow:
+        inset -18px -12px 26px rgba(2, 10, 26, 0.92),
+        inset 6px 4px 14px rgba(144, 224, 239, 0.45),
+        0 0 18px rgba(76, 201, 240, 0.25);
+      transform: translateZ(35px);
+      z-index: 5;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: box-shadow 0.5s ease, transform 0.5s ease;
+    }
+    .earth-sphere-3d.illuminated {
+      box-shadow:
+        inset -10px -8px 20px rgba(4, 18, 44, 0.72),
+        inset 12px 6px 22px rgba(255, 243, 176, 0.95),
+        0 0 34px rgba(114, 239, 221, 0.85),
+        0 0 55px rgba(255, 209, 102, 0.55);
+      transform: translateZ(45px) scale(1.06);
+    }
+    /* Tekstur Benua Berputar di Dalam Bola Bumi 3D */
+    .earth-continents-scroll {
+      position: absolute;
+      inset: 0;
+      width: 200%;
+      height: 100%;
+      background-image:
+        radial-gradient(ellipse 22px 16px at 18% 38%, #38b000 65%, transparent 68%),
+        radial-gradient(ellipse 18px 24px at 32% 62%, #2b9348 65%, transparent 68%),
+        radial-gradient(ellipse 26px 15px at 66% 35%, #38b000 65%, transparent 68%),
+        radial-gradient(ellipse 20px 22px at 80% 60%, #55a630 65%, transparent 68%),
+        radial-gradient(ellipse 16px 8px at 25% 22%, rgba(255,255,255,0.65) 55%, transparent 60%),
+        radial-gradient(ellipse 22px 9px at 72% 74%, rgba(255,255,255,0.6) 55%, transparent 60%);
+      animation: earthSpinTexture 9s linear infinite;
+    }
+    .earth-atmosphere-rim {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 4px 0 12px rgba(255, 240, 150, 0.8);
+      pointer-events: none;
+    }
+
+    @keyframes twinkleStars {
+      0% { opacity: 0.65; }
+      100% { opacity: 1; }
+    }
+    @keyframes solarPulse3d {
+      0%, 100% { transform: translateZ(35px) scale(1); }
+      50% { transform: translateZ(42px) scale(1.05); }
+    }
+    @keyframes beamShoot3d {
+      0% { width: 0%; opacity: 0.4; }
+      75% { width: 100%; opacity: 1; }
+      100% { width: 100%; opacity: 0.85; }
+    }
+    @keyframes beamShimmer {
+      0% { opacity: 0.72; filter: drop-shadow(0 0 10px rgba(255, 201, 40, 0.75)); }
+      100% { opacity: 0.96; filter: drop-shadow(0 0 20px rgba(255, 224, 102, 1)); }
+    }
+    @keyframes photonTravel {
+      0% { left: 0%; opacity: 1; transform: scaleX(0.6); }
+      85% { left: 94%; opacity: 1; transform: scaleX(1.3); }
+      100% { left: 100%; opacity: 0; transform: scaleX(0.4); }
+    }
+    @keyframes earthSpinTexture {
+      from { transform: translateX(0%); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* Animasi Kartu Stagger Universal */
+    .stagger-item {
+      animation: cardStaggerIn .45s cubic-bezier(.22,1,.36,1) both;
+      animation-delay: calc(var(--stagger, 0) * 60ms);
+    }
+    .interactive-lift {
+      transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease, border-color .25s ease;
+    }
+    .interactive-lift:hover {
+      transform: translateY(-5px) scale(1.015);
+      box-shadow: 0 12px 20px rgba(22, 119, 190, .13);
+    }
+
+    /* Animasi Kartu Peta Misi */
+    .nav-chip {
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1), background .22s, border-color .22s, box-shadow .22s;
+      position: relative;
+      overflow: hidden;
+      animation: cardStaggerIn .45s cubic-bezier(.22,1,.36,1) both;
+      animation-delay: calc(var(--stagger, 0) * 45ms);
+      transform-style: preserve-3d;
+    }
+    .nav-chip::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.78) 50%, transparent 70%);
+      transform: translateX(-120%);
+      transition: transform .6s ease;
+      pointer-events: none;
+    }
+    .nav-chip:hover:not(.locked)::after { transform: translateX(120%); }
+    .nav-chip:hover:not(.locked) {
+      background: #fff9db;
+      box-shadow: 0 14px 0 rgba(255,139,43,.22);
+    }
+    .nav-chip:hover:not(.locked) .menu-icon-anim {
+      transform: scale(1.26) rotate(-10deg);
+    }
+    .menu-icon-anim {
+      display: inline-block;
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+    }
+    .nav-chip.done {
+      border-color: #2fa35c;
+      background: linear-gradient(180deg, #ffffff 0%, #eefbf2 100%);
+    }
+    .nav-chip.done .menu-icon-anim {
+      animation: gentleWiggle 3.2s ease-in-out infinite;
+    }
+    .nav-chip.current {
+      border-color: #ff8b2b;
+      background: linear-gradient(180deg, #ffffff 0%, #fff7e2 100%);
+      box-shadow: 0 10px 0 rgba(255,139,43,.22);
+      animation: cardStaggerIn .45s cubic-bezier(.22,1,.36,1) both, pulseBorder 2s infinite;
+    }
+    .nav-chip.current .menu-icon-anim {
+      animation: bounceIcon 1.6s ease-in-out infinite;
+    }
+    .nav-chip.locked { background: #f2f7fa; border-color: #d3e3ec; opacity: 0.72; cursor: not-allowed; }
+    .nav-chip.shake-lock { animation: shakeCard .42s ease; }
+
+    .motivation-pill { animation: floatPill 3s ease-in-out infinite; }
+    .star-pop { animation: starBurst .45s cubic-bezier(.34,1.56,.64,1); }
+
+    /* Bintang Terbang Menuju Header */
+    .flying-star {
+      position: fixed;
+      z-index: 120;
+      font-size: 2rem;
+      pointer-events: none;
+      transition: transform 0.75s cubic-bezier(.22,1,.36,1), opacity 0.75s ease;
+    }
+
+    /* Animasi Aliran Energi pada Lab Mini Materi 1 */
+    .energy-flow-track {
+      height: 14px;
+      border-radius: 999px;
+      background: #e1f3fc;
+      overflow: hidden;
+      position: relative;
+    }
+    .energy-flow-pulse {
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #ffc928, #ff8b2b, transparent);
+      animation: flowSlide 1.35s linear infinite;
+    }
+
+    /* Animasi Planet Bumi & Daun */
+    .earth-globe-anim { display: inline-block; animation: earthFloat 3.5s ease-in-out infinite; }
+    .leaf-sway { display: inline-block; transform-origin: bottom center; animation: swayLeaf 2.8s ease-in-out infinite; }
+    .steam-rise { display: inline-block; animation: riseBubble 1.8s ease-in-out infinite; }
+
+    /* Tampilan Kuis Benar/Salah Interaktif */
+    .quiz-arena-card {
+      background: linear-gradient(135deg, #eefaff 0%, #ffffff 55%, #fff9e6 100%);
+      border: 3px solid #9bd7f5;
+      border-radius: 28px;
+      box-shadow: 0 10px 0 rgba(22,119,190,.12);
+      position: relative;
+      overflow: hidden;
+      transition: transform .3s ease, border-color .3s ease;
+    }
+    .quiz-arena-card.quiz-correct-flash {
+      border-color: #2fa35c;
+      background: linear-gradient(135deg, #e7faec 0%, #ffffff 60%, #dcf7df 100%);
+      animation: popScale .4s cubic-bezier(.34,1.56,.64,1);
+    }
+    .quiz-arena-card.quiz-wrong-flash {
+      border-color: #e75a48;
+      background: linear-gradient(135deg, #ffece8 0%, #ffffff 60%, #ffe0db 100%);
+      animation: shakeCard .42s ease;
+    }
+    .tf-btn {
+      position: relative;
+      overflow: hidden;
+      border-radius: 24px;
+      padding: 20px 16px;
+      transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s ease;
+    }
+    .tf-btn-true {
+      background: linear-gradient(180deg, #3ec273 0%, #268c4f 100%);
+      border: 3px solid #1a6939;
+      box-shadow: 0 8px 0 #1a6939;
+    }
+    .tf-btn-true:hover:not(:disabled) { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 0 #1a6939; }
+    .tf-btn-true:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 3px 0 #1a6939; }
+    .tf-btn-false {
+      background: linear-gradient(180deg, #f46b59 0%, #d44332 100%);
+      border: 3px solid #9e2a1d;
+      box-shadow: 0 8px 0 #9e2a1d;
+    }
+    .tf-btn-false:hover:not(:disabled) { transform: translateY(-4px) scale(1.02); box-shadow: 0 12px 0 #9e2a1d; }
+    .tf-btn-false:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 3px 0 #9e2a1d; }
+
+    .big-action { box-shadow: 0 7px 0 #b65a13; transition: transform .18s, box-shadow .18s; }
+    .big-action:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 9px 0 #b65a13; }
+    .big-action:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 #b65a13; }
+    .topbar { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(12px); background: rgba(223,245,255,.94); border-bottom: 2px solid rgba(22,119,190,.12); }
+    .menu-grid button { text-align: left; min-height: 136px; }
+    .topic-card { overflow: hidden; transition: transform .25s cubic-bezier(.34,1.56,.64,1), box-shadow .25s ease; }
+    .topic-card:hover { transform: translateY(-6px); box-shadow: 0 14px 24px rgba(22,119,190,.15); }
+    .topic-card img { height: 175px; width: 100%; object-fit: cover; transition: transform .4s ease; }
+    .topic-card:hover img { transform: scale(1.05); }
+    .step-panel { min-height: 200px; }
+    .hidden { display: none !important; }
+    .drop-zone { min-height: 145px; border: 3px dashed #add9ec; transition: .22s; }
+    .drop-zone.over { border-color: var(--orange); background: #fff7de; transform: scale(1.02); }
+    .sort-card { touch-action: manipulation; user-select: none; cursor: grab; transition: transform .2s cubic-bezier(.34,1.56,.64,1), background .2s; }
+    .sort-card:hover { transform: translateY(-3px) scale(1.02); }
+    .sort-card.selected { outline: 4px solid var(--orange); transform: translateY(-4px) scale(1.03); background: #fff9e6; }
+    .sort-card.correct { background: #dcf7df; border-color: #38a862; cursor: default; animation: popScale .35s ease; }
+    .sort-card.wrong { background: #ffe0db; border-color: #e05745; animation: shakeCard .4s ease; }
+    .progress-track { height: 16px; background: #d9edf7; overflow: hidden; border-radius: 999px; border: 2px solid #bfe3f5; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #ffc928, #ff8b2b, #2fa35c); border-radius: inherit; transition: width .45s cubic-bezier(.22,1,.36,1); }
+    .confetti { position: fixed; z-index: 80; width: 12px; height: 12px; border-radius: 4px; pointer-events: none; animation: fall 1.5s ease-out forwards; }
+    .toast { position: fixed; z-index: 100; right: 20px; bottom: 20px; max-width: 370px; transform: translateY(150%); transition: transform .35s ease; }
+    .toast.show { transform: translateY(0); }
+    .teacher-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .teacher-table th, .teacher-table td { border-bottom: 1px solid #d7e8ef; padding: 10px; text-align: left; vertical-align: top; }
+    .teacher-table th { background: #edf8ff; white-space: nowrap; }
+    .fact-box { cursor: pointer; transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s; }
+    .fact-box:hover { transform: translateY(-3px) scale(1.01); box-shadow: 0 10px 20px rgba(36, 118, 66, .15); }
+    .sim-btn { transition: all .22s cubic-bezier(.34,1.56,.64,1); }
+    .sim-btn:hover { transform: translateY(-2px); }
+    .sim-btn.active-sim { background: #075b9f !important; color: #fff !important; transform: scale(1.04); box-shadow: 0 6px 14px rgba(7,91,159,.25); }
+    .slide-footer { margin-top: 24px; padding-top: 18px; border-top: 2px dashed #cbe7f5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
+    /* Flip Card untuk Tujuan Pembelajaran */
+    .flip-goal-card { perspective: 1000px; cursor: pointer; min-height: 170px; }
+    .flip-goal-inner {
+      position: relative; width: 100%; height: 100%; min-height: 170px;
+      transition: transform 0.6s cubic-bezier(.34,1.56,.64,1);
+      transform-style: preserve-3d;
+    }
+    .flip-goal-card:hover .flip-goal-inner { transform: translateY(-4px); }
+    .flip-goal-card.flipped .flip-goal-inner { transform: rotateY(180deg); }
+    .flip-goal-front, .flip-goal-back {
+      position: absolute; inset: 0; backface-visibility: hidden;
+      border-radius: 26px; padding: 20px; display: flex; flex-direction: column; justify-content: center;
+    }
+    .flip-goal-back { transform: rotateY(180deg); }
+
+    .earth-stage { transition: background 0.5s ease, color 0.5s ease; }
+    .drive-player-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 24px;
+      overflow: hidden; background: #0d2235; border: 4px solid #1677be;
+      box-shadow: 0 14px 28px rgba(7, 91, 159, .18);
+    }
+    .drive-player-wrap iframe { width: 100%; height: 100%; border: 0; }
+
+    @keyframes spinRays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes bobFace { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @keyframes cloudDrift { 0%, 100% { transform: translateX(0px); } 50% { transform: translateX(14px); } }
+    @keyframes pageEnter { from { opacity: 0; transform: translateY(14px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes cardStaggerIn { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes bounceIcon { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.14) rotate(-6deg); } }
+    @keyframes gentleWiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-5deg); } 75% { transform: rotate(5deg); } }
+    @keyframes floatPill { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes popScale { 0% { transform: scale(.96); } 50% { transform: scale(1.03); } 100% { transform: scale(1); } }
+    @keyframes starBurst { 0% { transform: scale(1); } 50% { transform: scale(1.32) rotate(8deg); } 100% { transform: scale(1) rotate(0deg); } }
+    @keyframes fall { to { transform: translate(var(--x), 430px) rotate(560deg); opacity: 0; } }
+    @keyframes flowSlide { 0% { left: -40%; } 100% { left: 100%; } }
+    @keyframes earthFloat { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-6px) rotate(6deg); } }
+    @keyframes swayLeaf { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(6deg); } }
+    @keyframes riseBubble { 0% { transform: translateY(4px); opacity: 0.3; } 50% { opacity: 1; } 100% { transform: translateY(-14px); opacity: 0; } }
+    @keyframes pulseBorder { 0%, 100% { box-shadow: 0 10px 0 rgba(255,139,43,.2); } 50% { box-shadow: 0 10px 24px rgba(255,139,43,.42); } }
+    @keyframes shakeCard { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 75% { transform: translateX(-4px); } }
+    @media (max-width: 640px) {
+      .content-wrap { padding: 16px; }
+      .lesson-card { border-radius: 24px; }
+      .space-3d-scene { padding: 18px 14px; }
+      .sun-sphere-3d { width: 72px; height: 72px; }
+      .earth-sphere-3d { width: 64px; height: 64px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell sky-pattern">
+    <!-- HEADER NAVIGASI -->
+    <header id="app-header" class="topbar hidden">
+      <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 font-bold text-[#075b9f]">
+          <div class="sun-svg-wrap w-10 h-10" onclick="playTone('fanfare'); confetti();" title="Kapten Surya">
+            <svg viewBox="0 0 120 120" class="w-10 h-10">
+              <g class="sun-rays-spin" stroke="#ff9d00" stroke-width="8" stroke-linecap="round">
+                <line x1="60" y1="6" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="114"/>
+                <line x1="6" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="114" y2="60"/>
+                <line x1="21" y1="21" x2="31" y2="31"/><line x1="89" y1="89" x2="99" y2="99"/>
+                <line x1="99" y1="21" x2="89" y2="31"/><line x1="31" y1="89" x2="21" y2="99"/>
+              </g>
+              <circle cx="60" cy="60" r="32" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+              <g class="sun-face-bob">
+                <circle cx="50" cy="55" r="3.5" fill="#15324b"/><circle cx="70" cy="55" r="3.5" fill="#15324b"/>
+                <path d="M 48 67 Q 60 77 72 67" stroke="#15324b" stroke-width="4" fill="none" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <span class="main-title font-bold text-lg text-[#075b9f] block leading-none">Energi Matahari</span>
+            <span id="explorer-rank" class="text-[11px] font-extrabold text-[#247642]">🌱 Penjelajah Pemula</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="student-badge" class="hidden text-xs sm:text-sm font-bold bg-white border-2 border-[#b9dff0] px-3 py-1.5 rounded-full"></span>
+          <span id="star-counter" class="text-xs sm:text-sm font-extrabold bg-[#fff5cf] border-2 border-[#ffd75e] text-[#8a6200] px-3.5 py-1.5 rounded-full inline-flex items-center gap-1">
+            <i data-lucide="star" class="w-4 h-4 fill-[#ffc928] text-[#d97706]"></i> <span>0 Bintang</span>
+          </span>
+          <button type="button" onclick="toggleSound()" id="sound-button" aria-pressed="true" class="rounded-full bg-white p-2.5 border-2 border-[#b9dff0] hover:scale-105 transition" title="Kontrol efek suara">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="header-menu-btn" onclick="playTone('menu'); showPage('menu')" class="rounded-full bg-[#1677be] text-white px-4 py-2 text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shadow-sm hover:bg-[#0f64a3] hover:scale-105 transition" title="Peta Menu Utama">
+            <i data-lucide="layout-grid" class="w-4 h-4"></i><span>Peta Misi</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- 1. PANEL COVER -->
+      <section id="cover" class="page center-screen active">
+        <div class="w-full max-w-5xl mx-auto">
+          <div class="lesson-card grid lg:grid-cols-2 overflow-hidden">
+            <div class="p-8 sm:p-11 flex flex-col justify-center">
+              <span class="stagger-item inline-flex items-center gap-1.5 w-fit rounded-full bg-[#e5f7e9] px-4 py-2 font-extrabold text-sm text-[#247642]" style="--stagger:0">
+                <i data-lucide="sparkles" class="w-4 h-4"></i> IPAS • Fase B Kelas 4
+              </span>
+              <h1 class="stagger-item main-title mt-4 text-3xl sm:text-5xl font-bold text-[#075b9f] leading-tight" style="--stagger:1">Petualangan Seru: Perubahan Energi</h1>
+              <p class="stagger-item mt-4 text-lg leading-relaxed text-[#35566d]" style="--stagger:2">Ayo jadi Detektif Energi! Jelajahi bagaimana Matahari memberi kekuatan bagi tumbuhan, hewan, manusia, dan teknologi di sekitar kita!</p>
+              <div class="stagger-item mt-7 flex flex-wrap gap-3" style="--stagger:3">
+                <button type="button" onclick="playTone('menu'); goToIdentity()" class="big-action w-fit rounded-2xl bg-[#ff8b2b] px-7 py-4 text-lg font-extrabold text-white flex items-center gap-2">
+                  <span>Mulai Petualangan</span> <i data-lucide="rocket" class="w-5 h-5"></i>
+                </button>
+                <button type="button" onclick="playTone('menu'); showPage('teacher')" class="rounded-2xl bg-[#eefaff] border-2 border-[#b9dff0] px-5 py-4 font-bold text-[#075b9f] hover:bg-white transition flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i> <span>Panel Guru &amp; Excel</span>
+                </button>
+              </div>
+            </div>
+            <div class="relative bg-gradient-to-b from-[#7ad3f8] to-[#b5e9ff] min-h-[340px] flex items-center justify-center overflow-hidden p-6">
+              <div class="cloud-float absolute top-7 right-8 text-7xl opacity-80 select-none">☁️</div>
+              <div class="cloud-float-slow absolute top-14 left-8 text-5xl opacity-70 select-none">☁️</div>
+              <div class="leaf-sway absolute bottom-7 left-8 text-6xl select-none">🌻</div>
+              <div class="earth-globe-anim absolute bottom-9 right-10 text-5xl select-none">🦋</div>
+              <div class="sun-svg-wrap w-48 h-48" onclick="playTone('fanfare'); confetti();" title="Ketuk Kapten Surya!">
+                <svg viewBox="0 0 120 120" class="w-48 h-48 drop-shadow-xl">
+                  <g class="sun-rays-spin" stroke="#ff9d00" stroke-width="7" stroke-linecap="round">
+                    <line x1="60" y1="4" x2="60" y2="18"/><line x1="60" y1="102" x2="60" y2="116"/>
+                    <line x1="4" y1="60" x2="18" y2="60"/><line x1="102" y1="60" x2="116" y2="60"/>
+                    <line x1="20" y1="20" x2="30" y2="30"/><line x1="90" y1="90" x2="100" y2="100"/>
+                    <line x1="100" y1="20" x2="90" y2="30"/><line x1="30" y1="90" x2="20" y2="100"/>
+                    <line x1="38" y1="9" x2="43" y2="21"/><line x1="77" y1="99" x2="82" y2="111"/>
+                    <line x1="9" y1="82" x2="21" y2="77"/><line x1="99" y1="43" x2="111" y2="38"/>
+                  </g>
+                  <circle cx="60" cy="60" r="34" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+                  <g class="sun-face-bob">
+                    <circle cx="48" cy="54" r="6" fill="#ffffff"/>
+                    <circle cx="72" cy="54" r="6" fill="#ffffff"/>
+                    <circle class="sun-pupil" cx="48" cy="54" r="3.3" fill="#15324b"/>
+                    <circle class="sun-pupil" cx="72" cy="54" r="3.3" fill="#15324b"/>
+                    <circle cx="43" cy="63" r="4" fill="#ff9b73" opacity="0.75"/><circle cx="77" cy="63" r="4" fill="#ff9b73" opacity="0.75"/>
+                    <path d="M 46 68 Q 60 80 74 68" stroke="#15324b" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+                  </g>
+                </svg>
+              </div>
+              <p class="absolute bottom-5 left-1/2 -translate-x-1/2 w-[86%] max-w-[315px] text-center rounded-2xl bg-white/95 backdrop-blur p-3.5 font-bold text-[#075b9f] shadow-lg">Halo! Aku <strong>Kapten Surya</strong>. Gerakkan kursor atau ketuk aku!</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PANEL IDENTITAS SISWA -->
+      <section id="identity" class="page center-screen">
+        <div class="w-full max-w-lg mx-auto">
+          <div class="lesson-card p-6 sm:p-8">
+            <div class="flex items-center justify-between mb-3">
+              <button type="button" onclick="playTone('tap'); showPage('cover')" class="rounded-xl bg-[#eefaff] border border-[#b9dff0] px-3.5 py-2 font-bold text-[#075b9f] flex items-center gap-1.5 text-sm hover:scale-105 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <div class="sun-svg-wrap w-12 h-12" onclick="playTone('fanfare'); confetti();">
+                <svg viewBox="0 0 120 120" class="w-12 h-12">
+                  <g class="sun-rays-spin" stroke="#ff9d00" stroke-width="8" stroke-linecap="round">
+                    <line x1="60" y1="6" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="114"/>
+                    <line x1="6" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="114" y2="60"/>
+                    <line x1="21" y1="21" x2="31" y2="31"/><line x1="89" y1="89" x2="99" y2="99"/>
+                    <line x1="99" y1="21" x2="89" y2="31"/><line x1="31" y1="89" x2="21" y2="99"/>
+                  </g>
+                  <circle cx="60" cy="60" r="32" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+                  <circle cx="50" cy="55" r="3.5" fill="#15324b"/><circle cx="70" cy="55" r="3.5" fill="#15324b"/>
+                  <path d="M 48 67 Q 60 77 72 67" stroke="#15324b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                </svg>
+              </div>
+            </div>
+            <h1 class="main-title text-2xl sm:text-3xl font-bold text-[#075b9f]">Buat Kartu Penjelajahmu!</h1>
+            <p class="mt-2 text-sm sm:text-base text-[#35566d]">Pilih karakter kesukaanmu dan tulis namamu untuk memulai misi belajar!</p>
+            <form id="identity-form" class="mt-5 grid gap-4">
+              <div>
+                <span class="font-bold block text-sm text-[#075b9f] mb-2">1. Pilih Karakter Detektif Energimu:</span>
+                <div class="grid grid-cols-4 gap-2.5" id="avatar-picker">
+                  <button type="button" onclick="selectAvatar('🧑‍🚀', this)" class="avatar-opt rounded-2xl border-2 border-[#ff8b2b] bg-[#fff8e6] p-3 text-3xl text-center shadow-sm transition hover:scale-110">🧑‍🚀</button>
+                  <button type="button" onclick="selectAvatar('🦸', this)" class="avatar-opt rounded-2xl border-2 border-[#b9dff0] bg-white p-3 text-3xl text-center transition hover:scale-110">🦸</button>
+                  <button type="button" onclick="selectAvatar('🦊', this)" class="avatar-opt rounded-2xl border-2 border-[#b9dff0] bg-white p-3 text-3xl text-center transition hover:scale-110">🦊</button>
+                  <button type="button" onclick="selectAvatar('🤖', this)" class="avatar-opt rounded-2xl border-2 border-[#b9dff0] bg-white p-3 text-3xl text-center transition hover:scale-110">🤖</button>
+                </div>
+              </div>
+              <div>
+                <label class="font-bold block text-base" for="student-name">2. Nama Lengkap Siswa</label>
+                <input id="student-name" required autocomplete="name" placeholder="Ketik namamu di sini..." class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-[#f8fdff] p-3.5 text-lg font-semibold" type="text">
+              </div>
+              <button type="submit" class="big-action w-full rounded-2xl bg-[#ff8b2b] px-6 py-4 text-lg font-extrabold text-white flex items-center justify-center gap-2">
+                <span>Masuk ke Peta Misi</span> <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. MENU UTAMA INTERAKTIF (PETA MISI) -->
+      <section id="menu" class="page">
+        <div class="content-wrap">
+          <div class="lesson-card p-5 sm:p-6 bg-gradient-to-r from-[#fff8dc] via-white to-[#e8f7ec] border-2 border-[#ffd75e] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <div class="sun-svg-wrap w-16 h-16 shrink-0" onclick="playTone('fanfare'); confetti(); notify('Semangat terus Detektif Energi!');" title="Ketuk Kapten Surya!">
+                <svg viewBox="0 0 120 120" class="w-16 h-16">
+                  <g class="sun-rays-spin" stroke="#ff9d00" stroke-width="8" stroke-linecap="round">
+                    <line x1="60" y1="6" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="114"/>
+                    <line x1="6" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="114" y2="60"/>
+                    <line x1="21" y1="21" x2="31" y2="31"/><line x1="89" y1="89" x2="99" y2="99"/>
+                    <line x1="99" y1="21" x2="89" y2="31"/><line x1="31" y1="89" x2="21" y2="99"/>
+                  </g>
+                  <circle cx="60" cy="60" r="32" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+                  <g class="sun-face-bob">
+                    <circle cx="50" cy="55" r="3.5" fill="#15324b"/><circle cx="70" cy="55" r="3.5" fill="#15324b"/>
+                    <path d="M 48 67 Q 60 77 72 67" stroke="#15324b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                  </g>
+                </svg>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-[#ff8b2b] text-white px-3 py-0.5 text-xs font-extrabold">
+                    <i data-lucide="compass" class="w-3.5 h-3.5"></i> PANDUAN KAPTEN SURYA
+                  </span>
+                  <span id="motivation-badge" class="motivation-pill inline-flex items-center gap-1 rounded-full bg-[#e8f7ec] border border-[#8cd19e] text-[#1b5e34] px-3 py-0.5 text-xs font-extrabold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Ayo Kumpulkan Bintang!
+                  </span>
+                </div>
+                <h1 class="main-title text-2xl sm:text-3xl font-bold text-[#075b9f] mt-1">Peta Misi Petualangan Energi</h1>
+                <p id="captain-speech" class="text-sm sm:text-base font-semibold text-[#35566d] mt-1">Pilih Misi 1 yang menyala oranye untuk memulai perjalananmu!</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+              <button type="button" onclick="playTone('menu'); continueNextStage()" class="big-action rounded-xl bg-[#ff8b2b] px-5 py-3 font-extrabold text-white flex items-center gap-1.5">
+                <i data-lucide="play" class="w-4 h-4"></i> <span>Lanjut Misi Aktif</span>
+              </button>
+              <button type="button" onclick="playTone('menu'); showPage('teacher')" class="rounded-xl bg-white px-4 py-3 font-bold text-[#075b9f] border-2 border-[#b9dff0] hover:scale-105 transition flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Guru</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-5 lesson-card p-4 bg-white/95">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-sm font-extrabold text-[#075b9f] inline-flex items-center gap-1.5">
+                <i data-lucide="rocket" class="w-4 h-4 text-[#ff8b2b]"></i> Tingkat Kemajuan Petualanganmu
+              </span>
+              <span id="overall-progress-text" class="text-sm font-extrabold text-[#247642]">0% Selesai (0/12 Misi)</span>
+            </div>
+            <div class="progress-track">
+              <div id="overall-progress-bar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <nav aria-label="Menu pembelajaran" id="menu-grid" class="menu-grid mt-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></nav>
+        </div>
+      </section>
+
+      <!-- 4. PETUNJUK PENGGUNAAN -->
+      <section id="guide" class="page">
+        <div class="content-wrap max-w-3xl">
+          <div class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-guide"></div>
+            <div class="flex items-center justify-between">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Petunjuk Penggunaan</h1>
+              <span class="rounded-full bg-[#fff5cf] px-3.5 py-1 text-sm font-extrabold text-[#8a6200]">Misi 1/12</span>
+            </div>
+            <p class="mt-2 text-[#35566d]">Geser kartu panduan di bawah ini sampai langkah terakhir untuk membuka Misi 2!</p>
+            <div id="guide-panel" class="step-panel mt-5 rounded-3xl bg-gradient-to-br from-[#eefaff] to-[#e5f7e9] border-2 border-[#bfe4f7] p-7 flex flex-col justify-center transition-all duration-300"></div>
+            <div id="guide-dots" class="mt-4 flex justify-center gap-2"></div>
+            <div class="mt-5 flex flex-wrap justify-between gap-3">
+              <button type="button" id="guide-prev-btn" onclick="guideMove(-1)" class="rounded-xl bg-[#d9edf7] px-5 py-3 font-bold text-[#15324b] hover:scale-105 transition flex items-center gap-1.5">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> <span>Langkah Sebelumnya</span>
+              </button>
+              <button type="button" id="guide-next-btn" onclick="guideMove(1)" class="rounded-xl bg-[#1677be] px-5 py-3 font-bold text-white hover:scale-105 transition flex items-center gap-1.5">
+                <span>Langkah Berikutnya</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('menu')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition flex items-center gap-1.5">
+                <i data-lucide="map" class="w-4 h-4"></i> <span>Peta Misi</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 1 dari 12</span>
+              <button type="button" id="next-from-guide" onclick="goNextFrom('guide', 'goals')" disabled class="rounded-xl bg-[#ff8b2b] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Baca Semua Langkah Dulu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. TUJUAN PEMBELAJARAN (KARTU FLIP INTERAKTIF) -->
+      <section id="goals" class="page">
+        <div class="content-wrap max-w-5xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-goals"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Tujuan Pembelajaran</h1>
+                <p class="mt-2 text-[#35566d]">Ketuk setiap kartu di bawah untuk membalik dan melihat misi rahasia belajar kita hari ini!</p>
+              </div>
+              <span class="rounded-full bg-[#e8f7ec] px-4 py-1.5 text-sm font-extrabold text-[#247642]">Misi 2/12</span>
+            </div>
+
+            <div class="mt-6 grid md:grid-cols-3 gap-5">
+              <div onclick="flipGoalCard(0, this)" tabindex="0" role="button" class="stagger-item flip-goal-card group" style="--stagger:0">
+                <div class="flip-goal-inner">
+                  <div class="flip-goal-front bg-[#e8f7ec] border-3 border-[#8cd19e] text-[#1b5e34] shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-4xl">⚡</span>
+                      <span class="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#247642] inline-flex items-center gap-1">
+                        <span>Ketuk untuk Balik</span>
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180"></i>
+                      </span>
+                    </div>
+                    <h2 class="mt-3 text-xl font-extrabold">Target Belajar 1</h2>
+                    <p class="mt-1 font-semibold">Menjelaskan pengertian energi dengan bahasa sederhana.</p>
+                  </div>
+                  <div class="flip-goal-back bg-[#247642] text-white shadow-lg">
+                    <span class="text-3xl">💡</span>
+                    <p class="mt-2 font-extrabold text-lg">Misi Rahasia 1:</p>
+                    <p class="mt-1 text-sm leading-relaxed">Kamu akan mencoba Lab Mini Energi untuk melihat bagaimana energi membuat benda menyala dan tubuh bergerak!</p>
+                  </div>
+                </div>
+              </div>
+
+              <div onclick="flipGoalCard(1, this)" tabindex="0" role="button" class="stagger-item flip-goal-card group" style="--stagger:1">
+                <div class="flip-goal-inner">
+                  <div class="flip-goal-front bg-[#fff5cf] border-3 border-[#ffd75e] text-[#6f5200] shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-4xl">☀️</span>
+                      <span class="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#8a6200] inline-flex items-center gap-1">
+                        <span>Ketuk untuk Balik</span>
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180"></i>
+                      </span>
+                    </div>
+                    <h2 class="mt-3 text-xl font-extrabold">Target Belajar 2</h2>
+                    <p class="mt-1 font-semibold">Menjelaskan Matahari sebagai sumber energi bagi kehidupan.</p>
+                  </div>
+                  <div class="flip-goal-back bg-[#d97706] text-white shadow-lg">
+                    <span class="text-3xl">🚀</span>
+                    <p class="mt-2 font-extrabold text-lg">Misi Rahasia 2:</p>
+                    <p class="mt-1 text-sm leading-relaxed">Kamu akan meluncurkan sinar Matahari 3D ke Bumi dan menghitung kecepatan cahayanya!</p>
+                  </div>
+                </div>
+              </div>
+
+              <div onclick="flipGoalCard(2, this)" tabindex="0" role="button" class="stagger-item flip-goal-card group" style="--stagger:2">
+                <div class="flip-goal-inner">
+                  <div class="flip-goal-front bg-[#eefaff] border-3 border-[#9cd6f5] text-[#075b9f] shadow-sm">
+                    <div class="flex items-center justify-between">
+                      <span class="text-4xl">🌱</span>
+                      <span class="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#1677be] inline-flex items-center gap-1">
+                        <span>Ketuk untuk Balik</span>
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 transition-transform duration-500 group-hover:rotate-180"></i>
+                      </span>
+                    </div>
+                    <h2 class="mt-3 text-xl font-extrabold">Target Belajar 3</h2>
+                    <p class="mt-1 font-semibold">Mengelompokkan manfaat Matahari bagi tumbuhan, hewan, dan manusia.</p>
+                  </div>
+                  <div class="flip-goal-back bg-[#1677be] text-white shadow-lg">
+                    <span class="text-3xl">🧩</span>
+                    <p class="mt-2 font-extrabold text-lg">Misi Rahasia 3:</p>
+                    <p class="mt-1 text-sm leading-relaxed">Kamu akan bermain Game Sortir Kartu untuk mengelompokkan manfaat Matahari!</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('guide')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 2 dari 12</span>
+              <button type="button" id="next-from-goals" onclick="goNextFrom('goals', 'outcome')" class="rounded-xl bg-[#2fa35c] px-5 py-2.5 font-extrabold text-white hover:scale-105 transition inline-flex items-center gap-1.5">
+                <span>Lanjut ke Capaian</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 6. CAPAIAN PESERTA DIDIK -->
+      <section id="outcome" class="page">
+        <div class="content-wrap max-w-4xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-outcome"></div>
+            <div class="flex items-center justify-between">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Capaian Peserta Didik</h1>
+              <span class="rounded-full bg-[#fff5cf] px-3.5 py-1 text-sm font-extrabold text-[#8a6200]">Misi 3/12</span>
+            </div>
+            <div class="stagger-item mt-6 rounded-3xl bg-gradient-to-br from-[#eefaff] to-[#fff8e6] border-2 border-[#bfe4f7] p-6 sm:p-8 text-lg leading-relaxed" style="--stagger:0">
+              <p>Setelah belajar, peserta didik mampu mengenali berbagai bentuk energi di sekitar, memahami peran cahaya Matahari dalam kehidupan, serta menyampaikan contoh perubahan energi secara sederhana.</p>
+              <div class="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl bg-white p-4 border-2 border-[#ffd75e] interactive-lift">
+                <div class="flex items-center gap-3">
+                  <span id="ready-medal-icon" class="text-4xl inline-block">🏅</span>
+                  <span class="font-extrabold text-[#075b9f]">Klik tombol di samping untuk mengklaim Lencana Siap Belajar!</span>
+                </div>
+                <button type="button" id="badge-claim-btn" onclick="claimReadyBadge(this)" class="big-action rounded-xl bg-[#ff8b2b] px-5 py-3 font-extrabold text-white shrink-0 inline-flex items-center gap-1.5">
+                  <i data-lucide="award" class="w-5 h-5"></i> <span>Ambil Lencana</span>
+                </button>
+              </div>
+            </div>
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('goals')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 3 dari 12</span>
+              <button type="button" id="next-from-outcome" onclick="goNextFrom('outcome', 'video')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Ambil Lencana Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 7. VIDEO PEMANTIK -->
+      <section id="video" class="page">
+        <div class="content-wrap max-w-4xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-video"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Bioskop Mini: Video Pemantik</h1>
+              <span class="rounded-full bg-[#e8f7ec] px-3.5 py-1 text-sm font-extrabold text-[#247642]">Misi 4/12</span>
+            </div>
+            <p class="mt-2 text-[#35566d]">Tonton video pemantik dari Google Drive di bawah ini, lalu tekan tombol konfirmasi selesai menonton untuk membuka Misi 5!</p>
+
+            <div class="stagger-item drive-player-wrap mt-6" style="--stagger:0">
+              <iframe id="drive-video-iframe" src="https://drive.google.com/file/d/1Os-mrPmB0E4SiTpMsRV4YyjlI9hbE5uK/preview" allow="autoplay; fullscreen" allowfullscreen title="Video Pemantik Perubahan Energi"></iframe>
+            </div>
+
+            <div class="stagger-item mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#eefaff] border-2 border-[#bfe4f7] p-4 interactive-lift" style="--stagger:1">
+              <span id="video-status-text" class="font-bold text-[#075b9f] inline-flex items-center gap-1.5">
+                <i data-lucide="film" class="w-4 h-4"></i> <span>Sudah selesai menonton videonya? Klik tombol hijau di samping!</span>
+              </span>
+              <div class="flex flex-wrap gap-2">
+                <a id="drive-direct-link" href="https://drive.google.com/file/d/1Os-mrPmB0E4SiTpMsRV4YyjlI9hbE5uK/view?usp=drive_link" target="_blank" rel="noopener noreferrer" onclick="handleVideoWatched(this)" class="rounded-xl bg-white border-2 border-[#1677be] px-4 py-2.5 font-extrabold text-[#075b9f] hover:scale-105 transition flex items-center gap-1.5">
+                  <span>Buka di Tab Baru</span> <i data-lucide="external-link" class="w-4 h-4"></i>
+                </a>
+                <button type="button" onclick="handleVideoWatched(this)" class="rounded-xl bg-[#2fa35c] px-5 py-2.5 font-extrabold text-white shadow hover:scale-105 transition flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i> <span>Saya Sudah Menonton</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('outcome')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 4 dari 12</span>
+              <button type="button" id="next-from-video" onclick="goNextFrom('video', 'apperception')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Konfirmasi Menonton Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 8. APERSEPSI -->
+      <section id="apperception" class="page">
+        <div class="content-wrap max-w-3xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-apperception"></div>
+            <div class="flex items-center justify-between">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Apersepsi: Cerita Pengalamanmu</h1>
+              <span class="rounded-full bg-[#fff5cf] px-3.5 py-1 text-sm font-extrabold text-[#8a6200]">Misi 5/12</span>
+            </div>
+            <p class="mt-2 text-[#35566d]">Jawab tiga pertanyaan ringan di bawah berdasarkan pengalamanmu sehari-hari!</p>
+            <form id="apper-form" class="mt-6 space-y-5">
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:0">
+                <label class="font-bold block text-[#075b9f]" for="apper-1">1. Apa yang kamu rasakan ketika terkena cahaya Matahari pagi?</label>
+                <textarea id="apper-1" required placeholder="Contoh: Tubuh terasa hangat dan segar..." class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3" rows="2"></textarea>
+              </div>
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:1">
+                <label class="font-bold block text-[#075b9f]" for="apper-2">2. Menurutmu, apa yang akan terjadi jika tidak ada Matahari?</label>
+                <textarea id="apper-2" required placeholder="Contoh: Bumi menjadi gelap dan dingin..." class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3" rows="2"></textarea>
+              </div>
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:2">
+                <label class="font-bold block text-[#075b9f]" for="apper-3">3. Sebutkan kegiatan di rumah yang memanfaatkan panas Matahari!</label>
+                <textarea id="apper-3" required placeholder="Contoh: Menjemur pakaian atau kerupuk..." class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3" rows="2"></textarea>
+              </div>
+              <button type="submit" class="big-action rounded-xl bg-[#ff8b2b] px-6 py-3.5 font-extrabold text-white flex items-center gap-2">
+                <span>Simpan Ceritaku &amp; Lanjut</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </form>
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('video')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 5 dari 12</span>
+              <button type="button" id="next-from-apperception" onclick="goNextFrom('apperception', 'energy')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Simpan Apersepsi Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 9. MATERI 1: APA ITU ENERGI? -->
+      <section id="energy" class="page">
+        <div class="content-wrap max-w-5xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-energy"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Apa Itu Energi?</h1>
+              <span class="rounded-full bg-[#fff5cf] px-4 py-1.5 text-sm font-extrabold text-[#8a6200]">Materi Inti 1 • Misi 6/12</span>
+            </div>
+
+            <div class="mt-6 grid md:grid-cols-2 gap-5">
+              <div class="stagger-item interactive-lift rounded-2xl bg-[#eefaff] border-2 border-[#bfe4f7] p-6 text-lg leading-relaxed" style="--stagger:0">
+                <strong>Energi adalah kemampuan untuk melakukan kegiatan.</strong> Kita membutuhkan energi untuk berjalan, berlari, bermain, dan belajar.
+              </div>
+              <div class="stagger-item interactive-lift rounded-2xl bg-[#fff5cf] border-2 border-[#ffe082] p-6 text-lg leading-relaxed text-[#5e4500]" style="--stagger:1">
+                <strong>Energi ada di sekitar kita.</strong> Contohnya, lampu membutuhkan energi listrik agar bisa menyala dan tubuh kita membutuhkan energi dari makanan agar bisa bergerak.
+              </div>
+            </div>
+
+            <div onclick="revealEnergyFact(this)" tabindex="0" role="button" class="stagger-item fact-box mt-6 rounded-2xl bg-[#e8f7ec] border-2 border-[#8cd19e] p-5" style="--stagger:2">
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-lg font-extrabold text-[#247642] inline-flex items-center gap-2">
+                  <i data-lucide="lightbulb" class="w-5 h-5 text-[#d97706]"></i> Tahukah Kamu? (Kotak Rahasia)
+                </span>
+                <span id="energy-fact-badge" class="rounded-full bg-white px-3 py-1 text-xs font-extrabold text-[#247642]">Ketuk untuk Buka</span>
+              </div>
+              <p id="energy-fact-detail" class="hidden mt-3 text-lg font-bold text-[#1b5e34]">
+                Tanpa energi, kita tidak bisa melakukan berbagai kegiatan sehari-hari!
+              </p>
+            </div>
+
+            <!-- Lab Mini dengan Animasi Aliran Energi -->
+            <div class="stagger-item mt-6 rounded-3xl bg-[#f4fbff] border-2 border-[#bfe4f7] p-6" style="--stagger:3">
+              <h2 class="text-xl font-extrabold text-[#075b9f] inline-flex items-center gap-2">
+                <i data-lucide="flask-conical" class="w-5 h-5 text-[#ff8b2b]"></i> Lab Mini: Klik Benda untuk Melihat Aliran Perubahan Energinya!
+              </h2>
+              <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button type="button" onclick="simulateEnergy(0, this)" class="sim-btn active-sim rounded-2xl bg-white border-2 border-[#b9dff0] p-3.5 font-extrabold text-center">💡 Lampu Menyala</button>
+                <button type="button" onclick="simulateEnergy(1, this)" class="sim-btn rounded-2xl bg-white border-2 border-[#b9dff0] p-3.5 font-extrabold text-center">🏃 Tubuh Bergerak</button>
+                <button type="button" onclick="simulateEnergy(2, this)" class="sim-btn rounded-2xl bg-white border-2 border-[#b9dff0] p-3.5 font-extrabold text-center">☀️ Sel Surya</button>
+                <button type="button" onclick="simulateEnergy(3, this)" class="sim-btn rounded-2xl bg-white border-2 border-[#b9dff0] p-3.5 font-extrabold text-center">👕 Jemur Pakaian</button>
+              </div>
+              <div class="mt-4 rounded-2xl bg-white p-5 border-2 border-[#d4ecf8]">
+                <div class="flex items-center justify-between gap-3 mb-3">
+                  <span id="sim-source-icon" class="text-4xl">🔌</span>
+                  <div class="flex-1 energy-flow-track">
+                    <div class="energy-flow-pulse"></div>
+                  </div>
+                  <span id="sim-icon" class="text-4xl">💡</span>
+                </div>
+                <h3 id="sim-title" class="text-lg font-extrabold text-[#075b9f]">Energi Listrik → Energi Cahaya</h3>
+                <p id="sim-desc" class="mt-1 text-[#35566d]">Lampu membutuhkan energi listrik agar bisa menyala terang di malam hari.</p>
+              </div>
+            </div>
+
+            <div class="mt-6 rounded-3xl bg-[#fff8e6] border-2 border-[#ffd75e] p-6">
+              <h3 class="text-lg font-extrabold text-[#8a6200]">Tantangan Mini: Apa yang dibutuhkan lampu agar bisa menyala?</h3>
+              <div class="mt-3 grid sm:grid-cols-3 gap-3">
+                <button type="button" onclick="checkMiniQuiz('energy', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">🌬️ Energi Angin</button>
+                <button type="button" onclick="checkMiniQuiz('energy', true, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">⚡ Energi Listrik</button>
+                <button type="button" onclick="checkMiniQuiz('energy', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">💧 Energi Air</button>
+              </div>
+              <p id="mini-feedback-energy" class="mt-3 font-bold text-sm"></p>
+            </div>
+
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('apperception')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 6 dari 12</span>
+              <button type="button" id="next-from-energy" onclick="goNextFrom('energy', 'sun')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Jawab Tantangan Mini Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 10. MATERI 2: MATAHARI SEBAGAI SUMBER ENERGI (DENGAN SIMULASI 3D LUAR ANGKASA) -->
+      <section id="sun" class="page">
+        <div class="content-wrap max-w-5xl">
+          <article class="lesson-card overflow-hidden">
+            <div class="p-7 sm:p-10 pb-0">
+              <div id="captain-guide-sun"></div>
+            </div>
+            <div class="grid md:grid-cols-2">
+              <div class="p-7 sm:p-10 pt-2">
+                <span class="rounded-full bg-[#fff5cf] px-4 py-1.5 text-sm font-extrabold text-[#8a6200]">Materi Inti 2 • Misi 7/12</span>
+                <h1 class="main-title mt-3 text-3xl sm:text-4xl font-bold text-[#075b9f]">Matahari sebagai Sumber Energi</h1>
+                <p class="mt-5 text-lg leading-relaxed">
+                  <strong>Matahari adalah sumber energi terbesar bagi Bumi.</strong> Matahari memberikan cahaya dan panas yang sangat penting bagi kehidupan.
+                </p>
+                <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="interactive-lift rounded-2xl bg-[#fff8dc] border-2 border-[#ffe082] p-4">
+                    <div class="text-2xl">✨</div>
+                    <p class="font-extrabold text-[#8a6200] mt-1">Cahaya Matahari</p>
+                    <p class="text-sm mt-1">Cahaya Matahari membuat bumi menjadi terang.</p>
+                  </div>
+                  <div class="interactive-lift rounded-2xl bg-[#fff0e2] border-2 border-[#ffc896] p-4">
+                    <div class="text-2xl">🔥</div>
+                    <p class="font-extrabold text-[#b85200] mt-1">Panas Matahari</p>
+                    <p class="text-sm mt-1">Panasnya membantu menghangatkan Bumi.</p>
+                  </div>
+                </div>
+                <div class="mt-4 rounded-2xl bg-[#eefaff] p-4 text-sm leading-relaxed">
+                  <strong>Teknologi Sel Surya:</strong> Sel surya adalah alat yang menangkap cahaya Matahari dan mengubahnya menjadi energi listrik untuk menyalakan lampu atau alat elektronik.
+                </div>
+              </div>
+              <div class="flex flex-col">
+                <img loading="lazy" class="h-64 md:h-full w-full object-cover" src="https://images.pexels.com/photos/356036/pexels-photo-356036.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Panel surya menangkap energi cahaya Matahari">
+              </div>
+            </div>
+
+            <div class="px-7 sm:px-10 pb-8 pt-6 space-y-6">
+              <div id="earth-sim-box" class="earth-stage rounded-3xl bg-[#fff9db] border-2 border-[#ffd75e] p-6">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                  <div class="flex items-center gap-4">
+                    <div id="stage-sun-svg" class="sun-svg-wrap w-16 h-16 shrink-0">
+                      <svg viewBox="0 0 120 120" class="w-16 h-16">
+                        <g class="sun-rays-spin" stroke="#ff9d00" stroke-width="8" stroke-linecap="round">
+                          <line x1="60" y1="6" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="114"/>
+                          <line x1="6" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="114" y2="60"/>
+                          <line x1="21" y1="21" x2="31" y2="31"/><line x1="89" y1="89" x2="99" y2="99"/>
+                          <line x1="99" y1="21" x2="89" y2="31"/><line x1="31" y1="89" x2="21" y2="99"/>
+                        </g>
+                        <circle cx="60" cy="60" r="32" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+                      </svg>
+                    </div>
+                    <i data-lucide="arrow-right" class="w-6 h-6 text-[#ff8b2b] shrink-0"></i>
+                    <span id="stage-earth-icon" class="earth-globe-anim text-5xl">🌍</span>
+                    <div>
+                      <span class="text-lg font-extrabold block">Eksperimen Interaktif: Kendali Cahaya Matahari!</span>
+                      <p id="earth-sim-text" class="mt-1 text-sm sm:text-base font-semibold">Saat Matahari bersinar cerah: Bumi terang benderang, suhu hangat, tumbuhan berfotosintesis, dan panel surya menghasilkan listrik!</p>
+                    </div>
+                  </div>
+                  <div class="flex gap-2 shrink-0">
+                    <button type="button" onclick="toggleEarthSun(true)" class="rounded-xl bg-[#ff8b2b] px-4 py-2.5 font-extrabold text-white shadow hover:scale-105 transition inline-flex items-center gap-1.5">
+                      <i data-lucide="sun" class="w-4 h-4"></i> <span>Matahari Terbit</span>
+                    </button>
+                    <button type="button" onclick="toggleEarthSun(false)" class="rounded-xl bg-[#15324b] px-4 py-2.5 font-extrabold text-white shadow hover:scale-105 transition inline-flex items-center gap-1.5">
+                      <i data-lucide="moon" class="w-4 h-4"></i> <span>Tanpa Matahari</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- SIMULASI 3D LUAR ANGKASA: TAHUKAH KAMU (PERJALANAN SINAR MATAHARI KE BUMI) -->
+              <div class="rounded-3xl bg-gradient-to-br from-[#e8f7ec] via-[#f4fbff] to-[#fff9db] border-2 border-[#8cd19e] p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span class="text-lg font-extrabold text-[#247642] inline-flex items-center gap-1.5">
+                      <i data-lucide="sparkles" class="w-5 h-5 text-[#ff8b2b]"></i> Tahukah Kamu? • Simulasi 3D Luar Angkasa
+                    </span>
+                    <p class="mt-1 text-lg font-bold text-[#1b5e34]">Cahaya Matahari membutuhkan waktu sekitar 8 menit 20 detik untuk sampai ke Bumi!</p>
+                  </div>
+                  <button type="button" id="launch-3d-btn" onclick="launchSunbeam3D()" class="big-action rounded-xl bg-[#ff8b2b] px-5 py-3 font-extrabold text-white inline-flex items-center gap-2">
+                    <i data-lucide="sun" class="w-5 h-5"></i> <span>Luncurkan Cahaya</span>
+                  </button>
+                </div>
+
+                <!-- Panggung 3D Interaktif -->
+                <div id="space-3d-viewport" onmousemove="tiltSpace3D(event)" onmouseleave="resetSpace3D()" class="space-3d-viewport mt-4">
+                  <!-- HUD Informasi Atas di dalam Viewport 3D -->
+                  <div class="absolute top-3 left-4 right-4 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+                    <span class="rounded-full bg-white/10 backdrop-blur-md border border-white/20 px-3 py-1 text-xs font-extrabold text-[#ffd22b] inline-flex items-center gap-1.5">
+                      <i data-lucide="orbit" class="w-3.5 h-3.5"></i> Jarak: ±150 Juta km
+                    </span>
+                    <span id="space-timer-badge" class="rounded-full bg-black/50 backdrop-blur-md border border-[#ffd22b]/40 px-3.5 py-1 text-xs sm:text-sm font-extrabold text-white font-mono">
+                      Waktu Tempuh: 00:00
+                    </span>
+                  </div>
+
+                  <div id="space-3d-scene" class="space-3d-scene">
+                    <div class="space-stars-layer"></div>
+                    <div class="orbit-grid-3d"></div>
+
+                    <!-- Bola Matahari 3D -->
+                    <div class="flex flex-col items-center z-10">
+                      <div class="sun-sphere-3d">
+                        <div class="sun-corona-ring"></div>
+                      </div>
+                      <span class="mt-2.5 text-xs font-extrabold text-[#ffd22b] tracking-wider uppercase bg-black/40 px-2.5 py-0.5 rounded-full">Matahari</span>
+                    </div>
+
+                    <!-- Berkas Sinar 3D & Partikel Foton -->
+                    <div class="solar-corridor-3d" id="solar-corridor-3d">
+                      <div id="solar-beam-cone" class="solar-beam-cone"></div>
+                    </div>
+
+                    <!-- Bola Bumi 3D -->
+                    <div class="flex flex-col items-center z-10">
+                      <div id="earth-sphere-3d" class="earth-sphere-3d">
+                        <div class="earth-continents-scroll"></div>
+                        <div class="earth-atmosphere-rim"></div>
+                      </div>
+                      <span class="mt-2.5 text-xs font-extrabold text-[#72efdd] tracking-wider uppercase bg-black/40 px-2.5 py-0.5 rounded-full">Planet Bumi</span>
+                    </div>
+                  </div>
+
+                  <!-- Petunjuk Kamera 3D di Bawah -->
+                  <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                    <span class="text-[11px] font-semibold text-white/70 bg-black/35 px-3 py-0.5 rounded-full">
+                      Gerakkan kursor di layar angkasa untuk memutar sudut pandang 3D
+                    </span>
+                  </div>
+                </div>
+
+                <p id="sunbeam-status" class="mt-3 text-center text-sm sm:text-base font-extrabold text-[#247642]">
+                  Tekan tombol "Luncurkan Cahaya" untuk melihat sinar Matahari meluncur melintasi ruang angkasa 3D menuju Bumi!
+                </p>
+              </div>
+
+              <div class="rounded-3xl bg-[#fff8e6] border-2 border-[#ffd75e] p-6">
+                <h3 class="text-lg font-extrabold text-[#8a6200]">Tantangan Mini: Berapa lama waktu yang dibutuhkan cahaya Matahari untuk sampai ke Bumi?</h3>
+                <div class="mt-3 grid sm:grid-cols-3 gap-3">
+                  <button type="button" onclick="checkMiniQuiz('sun', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">⏱️ 1 detik saja</button>
+                  <button type="button" onclick="checkMiniQuiz('sun', true, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">⏱️ 8 menit 20 detik</button>
+                  <button type="button" onclick="checkMiniQuiz('sun', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">⏱️ 24 jam penuh</button>
+                </div>
+                <p id="mini-feedback-sun" class="mt-3 font-bold text-sm"></p>
+              </div>
+
+              <div class="slide-footer">
+                <button type="button" onclick="playTone('tap'); showPage('energy')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+                </button>
+                <span class="text-sm font-bold text-[#35566d]">Tahap 7 dari 12</span>
+                <button type="button" id="next-from-sun" onclick="goNextFrom('sun', 'benefits')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                  <i data-lucide="lock" class="w-4 h-4"></i> <span>Jawab Tantangan Mini Dulu</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 11. MATERI 3: MANFAAT CAHAYA MATAHARI -->
+      <section id="benefits" class="page">
+        <div class="content-wrap max-w-6xl">
+          <div class="lesson-card p-6 sm:p-8 mb-6">
+            <div id="captain-guide-benefits"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Manfaat Matahari bagi Kehidupan</h1>
+              <span class="rounded-full bg-[#fff5cf] px-4 py-1.5 text-sm font-extrabold text-[#8a6200]">Materi Inti 3 • Misi 8/12</span>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-5">
+            <article class="stagger-item topic-card lesson-card flex flex-col" style="--stagger:0">
+              <img loading="lazy" src="https://images.pexels.com/photos/1072824/pexels-photo-1072824.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Tumbuhan membutuhkan cahaya Matahari untuk fotosintesis">
+              <div class="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-2xl font-extrabold text-[#247642]">A. Bagi Tumbuhan <span class="leaf-sway">🌱</span></h2>
+                  <p class="mt-3 leading-relaxed">
+                    Tumbuhan membutuhkan cahaya Matahari untuk membuat makanannya sendiri. Proses ini disebut <strong>fotosintesis</strong>. Dengan bantuan cahaya Matahari, tumbuhan dapat tumbuh dengan baik.
+                  </p>
+                </div>
+                <button type="button" onclick="showBenefitDetail('tumbuhan')" class="mt-4 w-full rounded-xl bg-[#e8f7ec] py-2.5 font-extrabold text-[#247642] border border-[#9cd6ad] hover:scale-105 transition inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="sprout" class="w-4 h-4"></i> <span>Simulasi Fotosintesis</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="stagger-item topic-card lesson-card flex flex-col" style="--stagger:1">
+              <img loading="lazy" src="https://images.pexels.com/photos/672142/pexels-photo-672142.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Hewan mendapatkan kehangatan dan makanan berkat Matahari">
+              <div class="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-2xl font-extrabold text-[#d46c16]">B. Bagi Hewan <span class="earth-globe-anim">🦋</span></h2>
+                  <p class="mt-3 leading-relaxed">
+                    Panas Matahari membantu menghangatkan tubuh hewan. Matahari juga membantu tumbuhan tumbuh sehingga hewan mendapatkan makanan.
+                  </p>
+                </div>
+                <button type="button" onclick="showBenefitDetail('hewan')" class="mt-4 w-full rounded-xl bg-[#fff0e2] py-2.5 font-extrabold text-[#b85200] border border-[#ffc896] hover:scale-105 transition inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i> <span>Lihat Manfaat Hewan</span>
+                </button>
+              </div>
+            </article>
+
+            <article class="stagger-item topic-card lesson-card flex flex-col" style="--stagger:2">
+              <img loading="lazy" src="https://images.pexels.com/photos/1250346/pexels-photo-1250346.jpeg?auto=compress&cs=tinysrgb&w=800" alt="Manusia memanfaatkan cahaya dan panas Matahari">
+              <div class="p-6 flex-1 flex flex-col justify-between">
+                <div>
+                  <h2 class="text-2xl font-extrabold text-[#075b9f]">C. Bagi Manusia 🧑</h2>
+                  <p class="mt-3 leading-relaxed">
+                    Manusia memanfaatkan Matahari untuk mengeringkan pakaian, membuat vitamin D dengan berjemur secukupnya, menerangi siang hari, dan menghasilkan listrik dari sel surya.
+                  </p>
+                </div>
+                <button type="button" onclick="showBenefitDetail('manusia')" class="mt-4 w-full rounded-xl bg-[#eefaff] py-2.5 font-extrabold text-[#075b9f] border border-[#bfe4f7] hover:scale-105 transition inline-flex items-center justify-center gap-1.5">
+                  <i data-lucide="sun" class="w-4 h-4"></i> <span>Lihat Manfaat Manusia</span>
+                </button>
+              </div>
+            </article>
+          </div>
+
+          <div id="benefit-interactive-box" class="hidden mt-5 lesson-card p-6 bg-gradient-to-r from-[#fffdf2] via-white to-[#eefaf1] border-2 border-[#ffd75e]">
+            <div class="flex flex-col sm:flex-row items-center gap-4">
+              <div id="benefit-anim-visual" class="text-5xl leaf-sway shrink-0">🌻</div>
+              <p id="benefit-interactive-text" class="text-lg font-bold text-[#15324b]"></p>
+            </div>
+          </div>
+
+          <!-- Simulasi Interaktif Jemuran Matahari -->
+          <div class="mt-6 lesson-card p-6 bg-gradient-to-r from-[#eefaff] to-[#fff9db] border-2 border-[#bfe4f7]">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <div class="flex items-center gap-3">
+                <span id="laundry-icon" class="text-4xl">👕💧</span>
+                <div>
+                  <h3 class="text-lg font-extrabold text-[#075b9f]">Eksperimen Mini: Jemur Pakaian di Bawah Matahari!</h3>
+                  <p id="laundry-status" class="text-sm font-semibold text-[#35566d]">Pakaian masih basah (0% kering). Tekan tombol di samping untuk menyinari dengan panas Matahari!</p>
+                </div>
+              </div>
+              <button type="button" id="dry-laundry-btn" onclick="dryClothesSim()" class="rounded-xl bg-[#ff8b2b] px-5 py-3 font-extrabold text-white shadow hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="sun" class="w-4 h-4"></i> <span>Sinari Pakaian</span>
+              </button>
+            </div>
+            <div class="progress-track mt-4">
+              <div id="laundry-progress" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mt-6 lesson-card p-6 bg-[#fff8e6] border-2 border-[#ffd75e]">
+            <h3 class="text-lg font-extrabold text-[#8a6200]">Tantangan Mini: Apa nama proses tumbuhan membuat makanannya sendiri dengan bantuan cahaya Matahari?</h3>
+            <div class="mt-3 grid sm:grid-cols-3 gap-3">
+              <button type="button" onclick="checkMiniQuiz('benefits', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">🌬️ Pernapasan</button>
+              <button type="button" onclick="checkMiniQuiz('benefits', true, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">🌿 Fotosintesis</button>
+              <button type="button" onclick="checkMiniQuiz('benefits', false, this)" class="rounded-xl bg-white border-2 border-[#e5cf8a] p-3 font-bold hover:scale-105 transition">💧 Penguapan</button>
+            </div>
+            <p id="mini-feedback-benefits" class="mt-3 font-bold text-sm"></p>
+          </div>
+
+          <div class="lesson-card p-5 mt-6">
+            <div class="slide-footer !mt-0 !pt-0 !border-0">
+              <button type="button" onclick="playTone('tap'); showPage('sun')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 8 dari 12</span>
+              <button type="button" id="next-from-benefits" onclick="goNextFrom('benefits', 'game')" disabled class="rounded-xl bg-[#ff8b2b] px-6 py-3 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Jawab Tantangan Mini Dulu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. GAME SORTIR -->
+      <section id="game" class="page">
+        <div class="content-wrap max-w-6xl">
+          <article class="lesson-card p-6 sm:p-8">
+            <div id="captain-guide-game"></div>
+            <div class="flex flex-wrap justify-between gap-3">
+              <div>
+                <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Game Sortir Manfaat Matahari</h1>
+                <p class="mt-2 text-[#35566d]">Kelompokkan seluruh 6 kartu di bawah ke kotak yang benar untuk membuka Misi Kuis!</p>
+              </div>
+              <div id="game-score" class="rounded-2xl bg-[#fff5cf] border-2 border-[#ffd75e] px-5 py-3 text-lg font-extrabold h-fit"></div>
+            </div>
+            <div class="progress-track mt-5">
+              <div id="game-progress" class="progress-fill" style="width:0%"></div>
+            </div>
+            <p id="game-feedback" aria-live="polite" class="mt-4 rounded-xl bg-[#eefaff] px-4 py-3 font-bold text-[#075b9f]"></p>
+            <div id="sort-cards" class="mt-5 grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+            <h2 class="mt-8 text-xl font-extrabold">Masukkan kartu ke kelompok yang tepat!</h2>
+            <div class="mt-4 grid md:grid-cols-3 gap-4">
+              <div id="zone-tumbuhan" data-group="Tumbuhan" class="drop-zone rounded-2xl bg-[#effaf1] p-4 space-y-2">
+                <h3 class="text-center text-lg font-extrabold text-[#247642]">🌱 Tumbuhan</h3>
+              </div>
+              <div id="zone-hewan" data-group="Hewan" class="drop-zone rounded-2xl bg-[#fff6e7] p-4 space-y-2">
+                <h3 class="text-center text-lg font-extrabold text-[#d46c16]">🦋 Hewan</h3>
+              </div>
+              <div id="zone-manusia" data-group="Manusia" class="drop-zone rounded-2xl bg-[#eefaff] p-4 space-y-2">
+                <h3 class="text-center text-lg font-extrabold text-[#075b9f]">🧑 Manusia</h3>
+              </div>
+            </div>
+            <div id="game-result" class="hidden mt-7 rounded-2xl bg-[#e8f7ec] border-2 border-[#8cd19e] p-6 text-center">
+              <p id="game-result-copy" class="text-xl font-extrabold text-[#1b5e34]"></p>
+              <div class="mt-4 flex flex-wrap justify-center gap-3">
+                <button type="button" onclick="goNextFrom('game', 'quiz')" class="rounded-xl bg-[#1677be] px-6 py-3 font-extrabold text-white hover:scale-105 transition inline-flex items-center gap-1.5">
+                  <span>Lanjut ke Kuis Benar / Salah</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="playTone('menu'); startGame()" class="group rounded-xl bg-[#2fa35c] px-5 py-3 font-bold text-white hover:scale-105 transition inline-flex items-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180"></i>
+                  <span>Main Lagi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('benefits')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 9 dari 12</span>
+              <button type="button" id="next-from-game" onclick="goNextFrom('game', 'quiz')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Selesaikan Semua Kartu Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 13. KUIS BENAR / SALAH -->
+      <section id="quiz" class="page">
+        <div class="content-wrap max-w-3xl">
+          <article class="lesson-card p-7 sm:p-10 bg-gradient-to-b from-white to-[#f4fbff]">
+            <div id="captain-guide-quiz"></div>
+            <div class="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-block rounded-full bg-[#1677be] text-white px-3 py-0.5 text-xs font-extrabold">ARENA TANTANGAN • MISI 10/12</span>
+                  <span id="quiz-streak-badge" class="hidden rounded-full bg-[#ff8b2b] text-white px-3 py-0.5 text-xs font-extrabold animate-bounce inline-flex items-center gap-1">
+                    <i data-lucide="flame" class="w-3.5 h-3.5"></i> <span>Combo x2!</span>
+                  </span>
+                </div>
+                <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f] mt-1">Kuis Benar / Salah</h1>
+                <p class="mt-1 text-[#35566d]">Uji ketelitianmu! Tentukan apakah pernyataan berikut <strong>Benar</strong> atau <strong>Salah</strong>.</p>
+              </div>
+              <div class="rounded-2xl bg-[#fff8dc] border-2 border-[#ffd75e] px-4 py-2.5 text-center shrink-0">
+                <span class="block text-[11px] font-extrabold text-[#8a6200] uppercase">Bintang Kuis</span>
+                <div id="quiz-stars" class="text-xl mt-0.5 min-h-[28px]" aria-label="Bintang kuis">☆ ☆ ☆ ☆ ☆</div>
+              </div>
+            </div>
+
+            <div class="mt-6">
+              <div class="flex items-center justify-between text-xs font-extrabold text-[#075b9f] mb-1.5">
+                <span id="quiz-count">Soal 1 dari 5</span>
+                <span id="quiz-pct-label">0%</span>
+              </div>
+              <div class="progress-track">
+                <div id="quiz-progress" class="progress-fill" style="width:0%"></div>
+              </div>
+            </div>
+
+            <div id="quiz-question-card" class="quiz-arena-card mt-6 p-6 sm:p-8">
+              <div class="flex items-center gap-3 mb-3">
+                <span class="text-3xl">🧐</span>
+                <span class="text-xs font-extrabold tracking-wider uppercase text-[#1677be] bg-white px-3 py-1 rounded-full border border-[#bfe4f7]">Pernyataan Detektif Energi</span>
+              </div>
+              <div id="quiz-question" class="text-xl sm:text-2xl font-extrabold text-[#15324b] leading-relaxed"></div>
+            </div>
+
+            <div id="quiz-actions" class="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <button type="button" onclick="answerQuiz(true)" class="tf-btn tf-btn-true text-white flex items-center justify-center gap-3">
+                <span class="bg-white/20 rounded-2xl w-12 h-12 flex items-center justify-center">
+                  <i data-lucide="check" class="w-7 h-7 stroke-[3]"></i>
+                </span>
+                <div class="text-left">
+                  <span class="block text-xl font-extrabold leading-tight">BENAR</span>
+                  <span class="block text-xs text-white/90 font-semibold">Pernyataan ini sesuai</span>
+                </div>
+              </button>
+              <button type="button" onclick="answerQuiz(false)" class="tf-btn tf-btn-false text-white flex items-center justify-center gap-3">
+                <span class="bg-white/20 rounded-2xl w-12 h-12 flex items-center justify-center">
+                  <i data-lucide="x" class="w-7 h-7 stroke-[3]"></i>
+                </span>
+                <div class="text-left">
+                  <span class="block text-xl font-extrabold leading-tight">SALAH</span>
+                  <span class="block text-xs text-white/90 font-semibold">Pernyataan ini keliru</span>
+                </div>
+              </button>
+            </div>
+
+            <div id="quiz-feedback" aria-live="polite" class="hidden mt-5 rounded-2xl p-4 sm:p-5 font-bold border-2"></div>
+            <button id="quiz-next" type="button" onclick="nextQuiz()" class="hidden mt-4 w-full sm:w-auto big-action rounded-2xl bg-[#ff8b2b] px-7 py-3.5 text-lg font-extrabold text-white inline-flex items-center justify-center gap-2">
+              <span>Soal Berikutnya</span> <i data-lucide="arrow-right" class="w-5 h-5"></i>
+            </button>
+
+            <div id="quiz-result" class="hidden mt-6 rounded-3xl bg-gradient-to-br from-[#fff5cf] via-white to-[#e8f7ec] border-3 border-[#ffd75e] p-6 sm:p-7 text-center shadow-md">
+              <div class="text-5xl mb-2">🎉🏆🎉</div>
+              <p id="quiz-result-copy" class="text-xl font-extrabold text-[#6f5200]"></p>
+              <div class="mt-5 flex flex-wrap justify-center gap-3">
+                <button type="button" onclick="goNextFrom('quiz', 'assessment')" class="big-action rounded-xl bg-[#ff8b2b] px-6 py-3 font-extrabold text-white inline-flex items-center gap-1.5">
+                  <span>Lanjut ke Asesmen</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="playTone('menu'); showPage('menu')" class="rounded-xl bg-[#1677be] px-5 py-3 font-extrabold text-white inline-flex items-center gap-1.5">
+                  <i data-lucide="layout-grid" class="w-4 h-4"></i> <span>Menu Utama</span>
+                </button>
+                <button type="button" onclick="playTone('menu'); startQuiz()" class="group rounded-xl bg-white border-2 border-[#b9dff0] px-5 py-3 font-bold text-[#075b9f] inline-flex items-center gap-1.5">
+                  <i data-lucide="rotate-ccw" class="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180"></i>
+                  <span>Coba Lagi</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="slide-footer">
+              <div class="flex items-center gap-2">
+                <button type="button" id="footer-menu-quiz" onclick="playTone('menu'); showPage('menu')" class="hidden rounded-xl bg-[#d9edf7] px-4 py-2.5 font-extrabold text-[#075b9f] inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Menu Utama</span>
+                </button>
+                <span class="text-sm font-bold text-[#35566d]">Tahap 10 dari 12</span>
+              </div>
+              <button type="button" id="next-from-quiz" onclick="goNextFrom('quiz', 'assessment')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Selesaikan Semua Soal Kuis Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 14. ASESMEN -->
+      <section id="assessment" class="page">
+        <div class="content-wrap max-w-3xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-assessment"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Asesmen Pengetahuan</h1>
+              <span class="rounded-full bg-[#fff5cf] px-3.5 py-1 text-sm font-extrabold text-[#8a6200]">Misi 11/12</span>
+            </div>
+            <p class="mt-2 text-[#35566d]">Jawablah ketiga soal di bawah dengan bahasamu sendiri untuk membuka tahap Refleksi!</p>
+            <form id="assessment-form" class="mt-6 space-y-5">
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:0">
+                <label id="label-assess-1" class="font-bold block text-[#075b9f]" for="assess-1">1. Jelaskan dengan kata-katamu sendiri: apa itu energi?</label>
+                <textarea id="assess-1" required rows="3" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3"></textarea>
+              </div>
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:1">
+                <label id="label-assess-2" class="font-bold block text-[#075b9f]" for="assess-2">2. Mengapa tumbuhan membutuhkan cahaya Matahari?</label>
+                <textarea id="assess-2" required rows="3" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3"></textarea>
+              </div>
+              <div class="stagger-item rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-4 interactive-lift" style="--stagger:2">
+                <label id="label-assess-3" class="font-bold block text-[#075b9f]" for="assess-3">3. Sebutkan dua manfaat Matahari bagi manusia!</label>
+                <textarea id="assess-3" required rows="3" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] bg-white p-3"></textarea>
+              </div>
+              <button type="submit" class="big-action rounded-xl bg-[#ff8b2b] px-6 py-3.5 font-extrabold text-white inline-flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> <span>Kirim Asesmen</span>
+              </button>
+            </form>
+            <div id="assessment-feedback" aria-live="polite" class="hidden mt-6 rounded-2xl bg-[#eefaff] border-2 border-[#bfe4f7] p-5"></div>
+
+            <div class="slide-footer">
+              <div class="flex items-center gap-2">
+                <button type="button" id="footer-menu-assessment" onclick="playTone('menu'); showPage('menu')" class="hidden rounded-xl bg-[#d9edf7] px-4 py-2.5 font-extrabold text-[#075b9f] inline-flex items-center gap-1.5">
+                  <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Menu Utama</span>
+                </button>
+                <span class="text-sm font-bold text-[#35566d]">Tahap 11 dari 12</span>
+              </div>
+              <button type="button" id="next-from-assessment" onclick="goNextFrom('assessment', 'reflection')" disabled class="rounded-xl bg-[#1677be] px-5 py-2.5 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="lock" class="w-4 h-4"></i> <span>Kirim Asesmen Dulu</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 15. REFLEKSI + SERTIFIKAT PENJELAJAH ENERGI -->
+      <section id="reflection" class="page">
+        <div class="content-wrap max-w-3xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div id="captain-guide-reflection"></div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Refleksi Belajarku 🪞</h1>
+              <span class="rounded-full bg-[#e8f7ec] px-3.5 py-1 text-sm font-extrabold text-[#247642]">Misi 12/12</span>
+            </div>
+            <p class="mt-2 text-[#35566d]">Bercermin sejenak pada pengalaman belajarmu hari ini dan tuliskan hal berkesan yang kamu temukan.</p>
+            <form id="reflection-form" class="mt-6">
+              <fieldset>
+                <legend class="font-bold">Seberapa paham kamu tentang energi dan manfaat Matahari?</legend>
+                <div class="mt-4 grid sm:grid-cols-3 gap-3">
+                  <label class="stagger-item interactive-lift cursor-pointer rounded-2xl border-2 border-[#b9dff0] bg-white p-4 font-bold flex items-center gap-2 hover:bg-[#f2fbf4]" style="--stagger:0">
+                    <input type="radio" name="understanding" value="Paham" required> 😊 Sangat Paham
+                  </label>
+                  <label class="stagger-item interactive-lift cursor-pointer rounded-2xl border-2 border-[#b9dff0] bg-white p-4 font-bold flex items-center gap-2 hover:bg-[#fff9e6]" style="--stagger:1">
+                    <input type="radio" name="understanding" value="Cukup Paham"> 🙂 Cukup Paham
+                  </label>
+                  <label class="stagger-item interactive-lift cursor-pointer rounded-2xl border-2 border-[#b9dff0] bg-white p-4 font-bold flex items-center gap-2 hover:bg-[#eefaff]" style="--stagger:2">
+                    <input type="radio" name="understanding" value="Belum Paham"> 🤔 Masih Belajar
+                  </label>
+                </div>
+              </fieldset>
+              <label class="mt-6 block font-bold" for="reflection-new">Hal baru apa yang paling menarik yang kamu pelajari hari ini?</label>
+              <textarea id="reflection-new" required rows="4" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3"></textarea>
+              <button type="submit" class="big-action mt-5 rounded-xl bg-[#ff8b2b] px-6 py-3.5 font-extrabold text-white inline-flex items-center gap-2">
+                <i data-lucide="trophy" class="w-5 h-5"></i> <span>Simpan Refleksi &amp; Raih Sertifikat</span>
+              </button>
+            </form>
+            <div id="reflection-feedback" class="hidden mt-6 space-y-4"></div>
+
+            <div class="slide-footer">
+              <button type="button" onclick="playTone('tap'); showPage('menu')" class="rounded-xl bg-[#d9edf7] px-4 py-2.5 font-bold hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="map" class="w-4 h-4"></i> <span>Peta Misi</span>
+              </button>
+              <span class="text-sm font-bold text-[#35566d]">Tahap 12 dari 12</span>
+              <button type="button" onclick="playTone('menu'); showPage('menu')" class="rounded-xl bg-[#2fa35c] px-5 py-2.5 font-extrabold text-white hover:scale-105 transition inline-flex items-center gap-1.5">
+                <i data-lucide="layout-grid" class="w-4 h-4"></i> <span>Lihat Semua Misi</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 16. PANEL GURU & EKSPOR EXCEL -->
+      <section id="teacher" class="page">
+        <div class="content-wrap max-w-6xl">
+          <article class="lesson-card p-7 sm:p-10">
+            <div class="flex flex-wrap justify-between gap-3">
+              <div>
+                <h1 class="main-title text-3xl sm:text-4xl font-bold text-[#075b9f]">Pengaturan Guru &amp; Data Excel</h1>
+                <p class="mt-2 text-[#35566d]">Setiap profil siswa dirangkum menjadi <strong>1 baris lengkap</strong> (dari awal hingga refleksi) untuk file Excel (<code>.xlsx</code>) maupun Google Spreadsheet.</p>
+              </div>
+              <button type="button" onclick="playTone('tap'); showPage(student ? 'menu' : 'cover')" class="rounded-xl bg-[#d9edf7] px-4 py-2 font-bold h-fit inline-flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> <span>Kembali</span>
+              </button>
+            </div>
+
+            <div id="teacher-lock" class="mt-6 max-w-md rounded-2xl bg-[#eefaff] border-2 border-[#bfe4f7] p-6">
+              <label class="block font-bold" for="teacher-pin">Masukkan PIN Guru (Default: 1234)</label>
+              <input id="teacher-pin" type="password" inputmode="numeric" placeholder="****" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3">
+              <button type="button" onclick="unlockTeacher()" class="mt-4 rounded-xl bg-[#1677be] px-5 py-3 font-extrabold text-white inline-flex items-center gap-1.5">
+                <i data-lucide="unlock" class="w-4 h-4"></i> <span>Buka Pengaturan Guru</span>
+              </button>
+            </div>
+
+            <div id="teacher-panel" class="hidden mt-6 space-y-7">
+              <div class="rounded-2xl bg-[#e8f7ec] border-2 border-[#8cd19e] p-5 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <h2 class="text-lg font-extrabold text-[#1b5e34] inline-flex items-center gap-1.5">
+                    <i data-lucide="key-round" class="w-5 h-5"></i> Mode Pratinjau Guru (Buka Semua Tahap)
+                  </h2>
+                  <p class="text-sm text-[#247642]">Aktifkan jika guru ingin melompat bebas antar slide saat presentasi di kelas (untuk siswa tetap terkunci berurutan).</p>
+                </div>
+                <label class="flex items-center gap-2 bg-white px-4 py-2.5 rounded-xl border border-[#8cd19e] font-bold cursor-pointer">
+                  <input type="checkbox" id="teacher-unlock-all" onchange="toggleTeacherUnlockAll(this.checked)" class="w-5 h-5 accent-[#2fa35c]">
+                  <span>Buka Semua Kunci Slide</span>
+                </label>
+              </div>
+
+              <div class="grid lg:grid-cols-2 gap-6">
+                <div class="rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-5">
+                  <label class="font-bold block" for="teacher-gsheet-url">URL Google Apps Script (Untuk Sinkronisasi Spreadsheet Online)</label>
+                  <input id="teacher-gsheet-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3">
+                  <div class="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onclick="saveGSheetUrl()" class="rounded-xl bg-[#2fa35c] px-4 py-2.5 font-bold text-white">Simpan URL Spreadsheet</button>
+                    <button type="button" onclick="copyAppsScriptCode()" class="rounded-xl bg-[#eefaff] border border-[#b9dff0] px-4 py-2.5 font-bold text-[#075b9f] inline-flex items-center gap-1.5">
+                      <i data-lucide="copy" class="w-4 h-4"></i> <span>Salin Kode Apps Script</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="rounded-2xl bg-[#f8fdff] border-2 border-[#d4ecf8] p-5 space-y-4">
+                  <div>
+                    <label class="font-bold block" for="teacher-video-url">Link Video Google Drive Pemantik</label>
+                    <div class="mt-2 flex gap-2">
+                      <input id="teacher-video-url" type="url" value="https://drive.google.com/file/d/1Os-mrPmB0E4SiTpMsRV4YyjlI9hbE5uK/view?usp=drive_link" class="flex-1 rounded-xl border-2 border-[#b9dff0] p-2.5">
+                      <button type="button" onclick="saveVideoUrl()" class="rounded-xl bg-[#1677be] px-4 py-2.5 font-bold text-white">Simpan</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="font-bold block" for="teacher-new-pin">Ganti PIN Guru (Min. 4 Angka)</label>
+                    <div class="mt-2 flex gap-2">
+                      <input id="teacher-new-pin" type="password" inputmode="numeric" class="flex-1 rounded-xl border-2 border-[#b9dff0] p-2.5">
+                      <button type="button" onclick="changePin()" class="rounded-xl bg-[#1677be] px-4 py-2.5 font-bold text-white">Ganti PIN</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <details class="rounded-2xl bg-[#eefaff] border-2 border-[#bfe4f7] p-5">
+                <summary class="cursor-pointer font-extrabold text-[#075b9f]">Edit Daftar Petunjuk, Soal Kuis, Kartu Game, &amp; Soal Asesmen</summary>
+                <p class="mt-3 text-sm">Pisahkan item dengan baris baru. Format kuis: <code>Pernyataan | benar</code> atau <code>salah</code>. Format kartu game: <code>Teks | Tumbuhan/Hewan/Manusia</code>.</p>
+                <label class="mt-4 block font-bold" for="teacher-guide">Petunjuk</label>
+                <textarea id="teacher-guide" rows="4" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3"></textarea>
+                <label class="mt-4 block font-bold" for="teacher-quiz">Kuis</label>
+                <textarea id="teacher-quiz" rows="5" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3"></textarea>
+                <label class="mt-4 block font-bold" for="teacher-game">Kartu Game</label>
+                <textarea id="teacher-game" rows="5" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3"></textarea>
+                <label class="mt-4 block font-bold" for="teacher-assess">Soal Asesmen</label>
+                <textarea id="teacher-assess" rows="3" class="mt-2 w-full rounded-xl border-2 border-[#b9dff0] p-3"></textarea>
+                <button type="button" onclick="saveTeacherSettings()" class="mt-4 rounded-xl bg-[#2fa35c] px-5 py-3 font-extrabold text-white">Terapkan Materi Sesi Ini</button>
+              </details>
+
+              <div>
+                <div class="flex flex-wrap justify-between gap-3 items-center">
+                  <h2 class="text-xl font-extrabold">Rekap Hasil Belajar Siswa (<span id="record-count">0</span> Profil Siswa)</h2>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="exportExcel()" class="rounded-xl bg-[#2fa35c] px-4 py-3 font-extrabold text-white flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Unduh Excel (.xlsx)</button>
+                    <button type="button" onclick="exportCsv()" class="rounded-xl bg-[#ff8b2b] px-4 py-3 font-extrabold text-white flex items-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Unduh CSV (.csv)</button>
+                    <button type="button" onclick="clearLocalRecords()" class="rounded-xl bg-[#ffe0db] text-[#a83d30] px-4 py-3 font-bold">Reset Data</button>
+                  </div>
+                </div>
+                <div class="mt-4 overflow-x-auto rounded-2xl border-2 border-[#b9dff0]">
+                  <table class="teacher-table">
+                    <thead>
+                      <tr>
+                        <th>No</th>
+                        <th>Nama Siswa</th>
+                        <th>Waktu</th>
+                        <th>Progres &amp; Bintang</th>
+                        <th>Video &amp; Apersepsi</th>
+                        <th>Skor Game &amp; Kuis</th>
+                        <th>Asesmen</th>
+                        <th>Refleksi</th>
+                      </tr>
+                    </thead>
+                    <tbody id="teacher-results"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast rounded-2xl bg-[#15324b] p-4 font-bold text-white shadow-xl" role="status"></div>
+  </div>
+
+  <script>
+    let student = null;
+    let selectedAvatar = "🧑‍🚀";
+    let currentSessionId = null;
+    let soundOn = true;
+    let teacherPin = "1234";
+    let teacherUnlockAll = false;
+    let records = [];
+    let starsEarned = 0;
+    let completedStages = new Set();
+    let driveVideoLink = "https://drive.google.com/file/d/1Os-mrPmB0E4SiTpMsRV4YyjlI9hbE5uK/view?usp=drive_link";
+    let googleSheetWebhookUrl = "";
+
+    let guideIndex = 0;
+    let guideMaxReached = 0;
+    let flippedGoals = new Set();
+    let selectedCard = null;
+    let gameScore = 0;
+    let gameDone = 0;
+    let quizIndex = 0;
+    let quizScore = 0;
+    let quizStreak = 0;
+    let quizAnswered = false;
+    let activeTypingTimer = null;
+    let laundryDryPct = 0;
+    let spaceTimerInterval = null;
+
+    const LOCAL_STORAGE_KEY = "ipas_energi_kelas4_unified_v9";
+    const GSHEET_URL_KEY = "ipas_energi_gsheet_webhook";
+
+    const CAPTAIN_EXPLANATIONS = {
+      guide: "Halo Detektif Energi! Di sini kamu bisa membaca 4 langkah cara bermain. Klik tombol 'Langkah Berikutnya' sampai selesai ya!",
+      goals: "Yuk ketuk setiap kartu target belajar di bawah! Setiap kartu akan berputar dan membocorkan misi rahasia kita hari ini!",
+      outcome: "Keren! Kamu sudah tahu tujuan belajar kita. Sekarang klik tombol 'Ambil Lencana' untuk mendapatkan lencana pertamamu!",
+      video: "Ayo saksikan video seru tentang perubahan energi di Bioskop Mini! Setelah selesai menonton, klik tombol konfirmasi hijau ya!",
+      apperception: "Aku ingin mendengar ceritamu! Pernahkah kamu berjemur di pagi hari? Tuliskan pengalamanmu di tiga kotak ini!",
+      energy: "Energi adalah kemampuan melakukan kegiatan! Coba klik tombol benda-benda di Lab Mini untuk melihat aliran energinya bergerak!",
+      sun: "Akulah Matahari, sumber energi terbesar bagi Bumi! Coba tekan tombol 'Luncurkan Cahaya' untuk melihat sinarku melintasi ruang angkasa 3D menuju Bumi!",
+      benefits: "Cahaya dan panasku membantu tumbuhan memasak makanan (fotosintesis), menghangatkan hewan, dan membantu aktivitas manusia!",
+      game: "Waktunya bermain! Pilih kartu manfaat Matahari lalu masukkan ke kotak Tumbuhan, Hewan, atau Manusia yang tepat!",
+      quiz: "Uji ketelitianmu di Arena Tantangan! Baca pernyataannya baik-baik lalu pilih BENAR atau SALAH!",
+      assessment: "Kamu hebat sudah sampai tahap ini! Jawablah 3 pertanyaan asesmen dengan kata-katamu sendiri ya!",
+      reflection: "Selamat! Kamu sudah di misi terakhir. Bercermin sejenak, tulis hal menarik yang kamu pelajari, dan ambil Sertifikatmu!"
+    };
+
+    const STAGE_ORDER = [
+      { id: "guide", icon: "🧭", title: "1. Petunjuk Penggunaan", desc: "Cara menjelajah peta misi", tip: "Baca 4 langkah singkat panduan petualangan kita!" },
+      { id: "goals", icon: "🎯", title: "2. Tujuan Pembelajaran", desc: "Balik kartu target belajar", tip: "Ketuk kartu tujuan belajar untuk melihat misi rahasianya!" },
+      { id: "outcome", icon: "🏆", title: "3. Capaian Peserta Didik", desc: "Klaim Lencana Siap Belajar", tip: "Ambil lencana detektif energimu di misi ini!" },
+      { id: "video", icon: "🎬", title: "4. Video Pemantik", desc: "Tonton video perubahan energi", tip: "Tonton video seru tentang energi di bioskop mini!" },
+      { id: "apperception", icon: "💬", title: "5. Apersepsi", desc: "Ceritakan pengalamanmu", tip: "Bagikan pengalamanmu merasakan sinar Matahari pagi!" },
+      { id: "energy", icon: "⚡", title: "6. Apa Itu Energi?", desc: "Pengertian & lab mini energi", tip: "Uji coba benda-benda di Lab Mini Energi!" },
+      { id: "sun", icon: "☀️", title: "7. Matahari Sumber Energi", desc: "Simulasi 3D sinar ke Bumi", tip: "Luncurkan sinar Matahari 3D menuju planet Bumi!" },
+      { id: "benefits", icon: "🌿", title: "8. Manfaat Matahari", desc: "Bagi tumbuhan, hewan & manusia", tip: "Lihat simulasi fotosintesis tumbuhan hijau!" },
+      { id: "game", icon: "🧩", title: "9. Game Sortir", desc: "Kelompokkan manfaat Matahari", tip: "Mainkan game sortir kartu dan kumpulkan 3 bintang!" },
+      { id: "quiz", icon: "🎯", title: "10. Kuis Benar / Salah", desc: "Kumpulkan bintang pemahaman", tip: "Tunjukkan ketelitianmu di 5 soal Benar/Salah!" },
+      { id: "assessment", icon: "📝", title: "11. Asesmen", desc: "Jawab dengan bahasamu sendiri", tip: "Tuliskan jawaban hebatmu dengan kata-katamu sendiri!" },
+      { id: "reflection", icon: "🪞", title: "12. Refleksi & Sertifikat", desc: "Cermin belajar & sertifikatmu!", tip: "Tulis refleksimu dan dapatkan Sertifikat Detektif Energi!" }
+    ];
+
+    let guideSteps = [
+      "Gunakan Peta Misi atau tombol Lanjut / Kembali untuk menjelajahi setiap tahap secara berurutan.",
+      "Selesaikan aktivitas atau tantangan mini di setiap misi agar gerbang misi berikutnya terbuka.",
+      "Ketuk kartu 'Tahukah Kamu?', balik kartu tujuan, dan mainkan simulasi 3D interaktif di dalam materi!",
+      "Akhiri petualanganmu dengan Game Sortir, Kuis, Asesmen, dan Refleksi untuk meraih Sertifikat Detektif Energi!"
+    ];
+
+    const energySimulations = [
+      { sourceIcon: "🔌", icon: "💡", title: "Energi Listrik → Energi Cahaya", desc: "Lampu membutuhkan energi listrik agar bisa menyala terang di malam hari." },
+      { sourceIcon: "🍎", icon: "🏃", title: "Energi Makanan (Kimia) → Energi Gerak", desc: "Tubuh kita membutuhkan energi dari makanan bergizi agar bisa berjalan, berlari, bermain, dan belajar." },
+      { sourceIcon: "☀️", icon: "🔋", title: "Energi Cahaya Matahari → Energi Listrik", desc: "Panel sel surya menangkap cahaya Matahari dan mengubahnya menjadi energi listrik." },
+      { sourceIcon: "🔥", icon: "👕", title: "Energi Panas Matahari → Penguapan", desc: "Panas Matahari membantu mengeringkan pakaian basah yang dijemur di halaman." }
+    ];
+
+    let gameCards = [
+      { text: "🌱 Membantu tumbuhan membuat makanan melalui fotosintesis.", group: "Tumbuhan" },
+      { text: "🦋 Menghangatkan tubuh kupu-kupu dan hewan lainnya.", group: "Hewan" },
+      { text: "🧑 Membantu tubuh manusia membuat vitamin D.", group: "Manusia" },
+      { text: "🌿 Membantu tumbuhan tumbuh subur sehingga hewan mendapat makanan.", group: "Hewan" },
+      { text: "👕 Mengeringkan pakaian basah yang dijemur.", group: "Manusia" },
+      { text: "🌻 Membantu tanaman tumbuh dengan baik.", group: "Tumbuhan" }
+    ];
+
+    let quizItems = [
+      { q: "Energi adalah kemampuan untuk melakukan kegiatan seperti berjalan dan belajar.", a: true, info: "Benar! Kita membutuhkan energi untuk berjalan, berlari, bermain, dan belajar." },
+      { q: "Lampu dapat menyala tanpa membutuhkan energi listrik.", a: false, info: "Salah. Lampu membutuhkan energi listrik agar bisa menyala." },
+      { q: "Matahari adalah sumber energi terbesar bagi Bumi yang memberi cahaya dan panas.", a: true, info: "Benar! Cahaya Matahari membuat Bumi terang dan panasnya menghangatkan Bumi." },
+      { q: "Proses tumbuhan membuat makanannya sendiri dengan bantuan cahaya Matahari disebut fotosintesis.", a: true, info: "Benar! Tumbuhan membutuhkan cahaya Matahari untuk melakukan fotosintesis." },
+      { q: "Cahaya Matahari membutuhkan waktu sekitar 8 menit 20 detik untuk sampai ke Bumi.", a: true, info: "Benar! Cahaya Matahari menempuh perjalanan sekitar 8 menit 20 detik untuk sampai ke Bumi." }
+    ];
+
+    let assessmentQuestions = [
+      "1. Jelaskan dengan kata-katamu sendiri: apa itu energi?",
+      "2. Mengapa tumbuhan membutuhkan cahaya Matahari?",
+      "3. Sebutkan dua manfaat Matahari bagi manusia!"
+    ];
+
+    /* EFEK GELOMBANG KLIK (RIPPLE) UNIVERSAL UNTUK SEMUA TOMBOL */
+    document.addEventListener("click", e => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      const rect = btn.getBoundingClientRect();
+      const circle = document.createElement("span");
+      const diameter = Math.max(rect.width, rect.height);
+      circle.style.width = circle.style.height = diameter + "px";
+      circle.style.left = (e.clientX - rect.left - diameter / 2) + "px";
+      circle.style.top = (e.clientY - rect.top - diameter / 2) + "px";
+      circle.className = "ripple-wave";
+      const prev = btn.querySelector(".ripple-wave");
+      if (prev) prev.remove();
+      btn.appendChild(circle);
+      setTimeout(() => circle.remove(), 580);
+    });
+
+    /* BOLA MATA KAPTEN SURYA MENGIKUTI KURSOR */
+    document.addEventListener("mousemove", e => {
+      const pupils = document.querySelectorAll(".sun-pupil");
+      if (!pupils.length) return;
+      const dx = ((e.clientX / window.innerWidth) - 0.5) * 4.2;
+      const dy = ((e.clientY / window.innerHeight) - 0.5) * 4.2;
+      pupils.forEach(p => {
+        p.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+    });
+
+    /* ============================================================
+       KONTROL SIMULASI 3D LUAR ANGKASA (MATERI INTI 2)
+       ============================================================ */
+    function tiltSpace3D(e) {
+      const viewport = document.getElementById("space-3d-viewport");
+      const scene = document.getElementById("space-3d-scene");
+      if (!viewport || !scene) return;
+      const rect = viewport.getBoundingClientRect();
+      const normX = (e.clientX - rect.left) / rect.width - 0.5;
+      const normY = (e.clientY - rect.top) / rect.height - 0.5;
+      const rotY = (normX * 18).toFixed(1);
+      const rotX = (-normY * 14).toFixed(1);
+      scene.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+    }
+
+    function resetSpace3D() {
+      const scene = document.getElementById("space-3d-scene");
+      if (scene) scene.style.transform = "rotateX(0deg) rotateY(0deg)";
+    }
+
+    function spawnPhotonSparks() {
+      const corridor = document.getElementById("solar-corridor-3d");
+      if (!corridor) return;
+      corridor.querySelectorAll(".photon-spark").forEach(el => el.remove());
+
+      const offsets = [18, 32, 45, 58, 72];
+      offsets.forEach((topPct, idx) => {
+        const spark = document.createElement("div");
+        spark.className = "photon-spark launching";
+        spark.style.top = topPct + "%";
+        spark.style.animationDelay = (idx * 130) + "ms";
+        corridor.appendChild(spark);
+        setTimeout(() => spark.remove(), 2200);
+      });
+    }
+
+    function launchSunbeam3D() {
+      const beam = document.getElementById("solar-beam-cone");
+      const earth = document.getElementById("earth-sphere-3d");
+      const timerBadge = document.getElementById("space-timer-badge");
+      const status = document.getElementById("sunbeam-status");
+      const btn = document.getElementById("launch-3d-btn");
+
+      if (!beam || !earth) return;
+      if (spaceTimerInterval) clearInterval(spaceTimerInterval);
+
+      beam.classList.remove("launching", "lit");
+      earth.classList.remove("illuminated");
+      void beam.offsetWidth;
+
+      beam.classList.add("launching");
+      spawnPhotonSparks();
+      playTone("success");
+
+      if (status) {
+        status.textContent = "Berkas foton cahaya Matahari meluncur dengan kecepatan 300.000 km/detik menuju Bumi...";
+        status.className = "mt-3 text-center text-sm sm:text-base font-extrabold text-[#b85200]";
+      }
+
+      // Simulasi stopwatch cepat dari 00:00 menuju 08:20 (500 detik)
+      let simSeconds = 0;
+      const targetSeconds = 500; // 8 menit 20 detik
+      spaceTimerInterval = setInterval(() => {
+        simSeconds += 25;
+        if (simSeconds >= targetSeconds) {
+          simSeconds = targetSeconds;
+          clearInterval(spaceTimerInterval);
+
+          beam.classList.remove("launching");
+          beam.classList.add("lit");
+          earth.classList.add("illuminated");
+          playTone("fanfare");
+          confetti();
+
+          if (status) {
+            status.textContent = "Tiba di Bumi! Cahaya Matahari menyinari Bumi setelah menempuh 8 menit 20 detik!";
+            status.className = "mt-3 text-center text-sm sm:text-base font-extrabold text-[#247642]";
+          }
+          if (btn) {
+            btn.innerHTML = `<i data-lucide="rotate-ccw" class="w-4 h-4"></i> <span>Ulangi Simulasi 3D</span>`;
+            if (window.lucide) lucide.createIcons();
+          }
+        }
+        const mins = String(Math.floor(simSeconds / 60)).padStart(2, "0");
+        const secs = String(simSeconds % 60).padStart(2, "0");
+        if (timerBadge) {
+          timerBadge.textContent = `Waktu Tempuh: ${mins}:${secs}`;
+        }
+      }, 95);
+    }
+
+    /* EFEK BINTANG TERBANG KE HEADER */
+    function flyStarToCounter(originEl) {
+      const target = document.getElementById("star-counter");
+      if (!target) return;
+      const tRect = target.getBoundingClientRect();
+      const sRect = originEl
+        ? originEl.getBoundingClientRect()
+        : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 20, height: 20 };
+
+      const star = document.createElement("div");
+      star.className = "flying-star";
+      star.textContent = "⭐";
+      star.style.left = (sRect.left + sRect.width / 2) + "px";
+      star.style.top = (sRect.top + sRect.height / 2) + "px";
+      document.body.appendChild(star);
+
+      requestAnimationFrame(() => {
+        const destX = tRect.left + tRect.width / 2 - (sRect.left + sRect.width / 2);
+        const destY = tRect.top + tRect.height / 2 - (sRect.top + sRect.height / 2);
+        star.style.transform = `translate(${destX}px, ${destY}px) scale(0.4) rotate(360deg)`;
+        star.style.opacity = "0.2";
+      });
+
+      setTimeout(() => star.remove(), 780);
+    }
+
+    /* KOMPONEN KAPTEN SURYA BERANIMASI DI SETIAP HALAMAN (IKON VEKTOR MODERN) */
+    function renderCaptainGuide(stageId) {
+      const container = document.getElementById("captain-guide-" + stageId);
+      if (!container) return;
+      const text = CAPTAIN_EXPLANATIONS[stageId] || "";
+      container.innerHTML = `
+        <div class="captain-guide-box">
+          <div class="sun-svg-wrap w-16 h-16 shrink-0" onclick="replayCaptainSpeech('${stageId}')" title="Ketuk Kapten Surya untuk mengulang penjelasan!">
+            <svg viewBox="0 0 120 120" class="w-16 h-16">
+              <g id="rays-${stageId}" class="sun-rays-spin" stroke="#ff9d00" stroke-width="8" stroke-linecap="round">
+                <line x1="60" y1="6" x2="60" y2="20"/><line x1="60" y1="100" x2="60" y2="114"/>
+                <line x1="6" y1="60" x2="20" y2="60"/><line x1="100" y1="60" x2="114" y2="60"/>
+                <line x1="21" y1="21" x2="31" y2="31"/><line x1="89" y1="89" x2="99" y2="99"/>
+                <line x1="99" y1="21" x2="89" y2="31"/><line x1="31" y1="89" x2="21" y2="99"/>
+              </g>
+              <circle cx="60" cy="60" r="32" fill="#ffd22b" stroke="#ff9d00" stroke-width="4"/>
+              <g class="sun-face-bob">
+                <circle cx="50" cy="55" r="3.5" fill="#15324b"/><circle cx="70" cy="55" r="3.5" fill="#15324b"/>
+                <path d="M 48 67 Q 60 77 72 67" stroke="#15324b" stroke-width="4" fill="none" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <div class="speech-bubble">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <span class="text-xs font-extrabold text-[#b85200] uppercase inline-flex items-center gap-1">
+                <i data-lucide="sun" class="w-3.5 h-3.5 text-[#ff8b2b]"></i> Kapten Surya Menjelaskan
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="confetti(); playTone('fanfare');" class="rounded-full bg-[#eefaff] border border-[#bfe4f7] px-3 py-1 text-[11px] font-extrabold text-[#075b9f] hover:scale-105 transition inline-flex items-center gap-1">
+                  <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#1677be]"></i>
+                  <span>Semangat</span>
+                </button>
+                <button type="button" onclick="replayCaptainSpeech('${stageId}')" class="group rounded-full bg-[#fff5cf] border border-[#ffd75e] px-3 py-1 text-[11px] font-extrabold text-[#8a6200] hover:scale-105 transition inline-flex items-center gap-1">
+                  <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-[#b85200] transition-transform duration-500 group-hover:-rotate-180"></i>
+                  <span>Ulangi</span>
+                </button>
+              </div>
+            </div>
+            <p id="speech-text-${stageId}" class="text-sm sm:text-base font-bold text-[#15324b] leading-snug">${safe(text)}</p>
+          </div>
+        </div>
+      `;
+      if (window.lucide) lucide.createIcons();
+      animateCaptainTyping(stageId, text);
+    }
+
+    function animateCaptainTyping(stageId, fullText) {
+      if (activeTypingTimer) clearInterval(activeTypingTimer);
+      const target = document.getElementById("speech-text-" + stageId);
+      const rays = document.getElementById("rays-" + stageId);
+      if (!target) return;
+      if (rays) {
+        rays.classList.remove("sun-rays-spin");
+        rays.classList.add("sun-rays-spin-fast");
+      }
+      target.textContent = "";
+      let idx = 0;
+      activeTypingTimer = setInterval(() => {
+        idx += 2;
+        target.textContent = fullText.slice(0, idx);
+        if (idx >= fullText.length) {
+          clearInterval(activeTypingTimer);
+          if (rays) {
+            rays.classList.remove("sun-rays-spin-fast");
+            rays.classList.add("sun-rays-spin");
+          }
+        }
+      }, 18);
+    }
+
+    function replayCaptainSpeech(stageId) {
+      playTone("tap");
+      const text = CAPTAIN_EXPLANATIONS[stageId] || "";
+      animateCaptainTyping(stageId, text);
+    }
+
+    /* EFEK SUARA INTERAKTIF */
+    let soundStep = 0;
+    function playTone(type = "tap") {
+      if (!soundOn) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new Ctx();
+        const now = ctx.currentTime;
+
+        if (type === "menu") {
+          const notes = [587.33, 880];
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.06, now + idx * 0.045 + 0.09);
+            gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+            gain.gain.linearRampToValueAtTime(0.075, now + idx * 0.045 + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.045 + 0.14);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.045);
+            osc.stop(now + idx * 0.045 + 0.15);
+          });
+        } else if (type === "tap") {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.06);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.08);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.085);
+        } else if (type === "success") {
+          const base = [523.25, 587.33, 659.25][soundStep % 3];
+          soundStep++;
+          [base, base * 1.25, base * 1.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.075);
+            gain.gain.setValueAtTime(0.065, now + i * 0.075);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.075 + 0.18);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.075);
+            osc.stop(now + i * 0.075 + 0.19);
+          });
+        } else if (type === "fanfare") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+            gain.gain.setValueAtTime(0.075, now + i * 0.085);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.085 + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.085);
+            osc.stop(now + i * 0.085 + 0.25);
+          });
+        } else if (type === "tryagain") {
+          [349.23, 293.66].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.055, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.11 + 0.16);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.17);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById("sound-button").setAttribute("aria-pressed", soundOn);
+      if (soundOn) playTone("menu");
+      notify(soundOn ? "Efek suara interaktif dinyalakan" : "Efek suara dimatikan");
+    }
+
+    /* SISTEM PENGUNCIAN BERURUTAN & TOMBOL MENU UTAMA KONDISIONAL */
+    function isStageUnlocked(stageId) {
+      if (teacherUnlockAll) return true;
+      const idx = STAGE_ORDER.findIndex(s => s.id === stageId);
+      if (idx <= 0) return true;
+      const prevStageId = STAGE_ORDER[idx - 1].id;
+      return completedStages.has(prevStageId);
+    }
+
+    function updateMainMenuVisibility(activePageId) {
+      const headerMenuBtn = document.getElementById("header-menu-btn");
+      const footerQuizMenu = document.getElementById("footer-menu-quiz");
+      const footerAssessMenu = document.getElementById("footer-menu-assessment");
+
+      if (headerMenuBtn) {
+        if (activePageId === "quiz") {
+          if (completedStages.has("quiz") || teacherUnlockAll) {
+            headerMenuBtn.classList.remove("hidden");
+          } else {
+            headerMenuBtn.classList.add("hidden");
+          }
+        } else if (activePageId === "assessment") {
+          if (completedStages.has("assessment") || teacherUnlockAll) {
+            headerMenuBtn.classList.remove("hidden");
+          } else {
+            headerMenuBtn.classList.add("hidden");
+          }
+        } else {
+          headerMenuBtn.classList.remove("hidden");
+        }
+      }
+
+      if (footerQuizMenu) {
+        if (completedStages.has("quiz") || teacherUnlockAll) {
+          footerQuizMenu.classList.remove("hidden");
+        } else {
+          footerQuizMenu.classList.add("hidden");
+        }
+      }
+
+      if (footerAssessMenu) {
+        if (completedStages.has("assessment") || teacherUnlockAll) {
+          footerAssessMenu.classList.remove("hidden");
+        } else {
+          footerAssessMenu.classList.add("hidden");
+        }
+      }
+    }
+
+    function completeStage(stageId, nextBtnId, unlockedLabel) {
+      if (!completedStages.has(stageId)) {
+        completedStages.add(stageId);
+        updateOverallProgress();
+        renderMenuGrid();
+        syncStudentRecord({});
+      }
+      const activeSection = document.querySelector(".page.active");
+      if (activeSection) updateMainMenuVisibility(activeSection.id);
+
+      if (nextBtnId) {
+        const btn = document.getElementById(nextBtnId);
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<span>${safe(unlockedLabel || "Lanjut ke Tahap Berikutnya")}</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+          btn.classList.remove("bg-[#1677be]");
+          btn.classList.add("bg-[#2fa35c]");
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    }
+
+    function goNextFrom(currentStageId, targetStageId) {
+      if (!teacherUnlockAll && !completedStages.has(currentStageId)) {
+        notify("Selesaikan aktivitas di misi ini terlebih dahulu ya!");
+        playTone("tryagain");
+        return;
+      }
+      playTone("menu");
+      if (targetStageId === "game" && !completedStages.has("game")) startGame();
+      if (targetStageId === "quiz" && !completedStages.has("quiz")) startQuiz();
+      if (targetStageId === "goals") completeStage("goals");
+      showPage(targetStageId);
+    }
+
+    function continueNextStage() {
+      for (const st of STAGE_ORDER) {
+        if (!completedStages.has(st.id)) {
+          if (st.id === "game") startGame();
+          if (st.id === "quiz") startQuiz();
+          if (st.id === "goals") completeStage("goals");
+          showPage(st.id);
+          return;
+        }
+      }
+      showPage("reflection");
+    }
+
+    function updateOverallProgress() {
+      const pct = Math.round((completedStages.size / STAGE_ORDER.length) * 100);
+      const bar = document.getElementById("overall-progress-bar");
+      const txt = document.getElementById("overall-progress-text");
+      if (bar) bar.style.width = pct + "%";
+      if (txt) txt.textContent = `${pct}% Selesai (${completedStages.size}/${STAGE_ORDER.length} Misi)`;
+
+      const rankEl = document.getElementById("explorer-rank");
+      const motBadge = document.getElementById("motivation-badge");
+      if (rankEl) {
+        if (completedStages.size >= 12) rankEl.textContent = "👑 Master Energi Matahari";
+        else if (completedStages.size >= 8) rankEl.textContent = "⚡ Ahli Energi Muda";
+        else if (completedStages.size >= 4) rankEl.textContent = "🔭 Detektif Energi";
+        else rankEl.textContent = "🌱 Penjelajah Pemula";
+      }
+      if (motBadge) {
+        if (completedStages.size >= 12) motBadge.textContent = "Semua Misi Tuntas! Hebat!";
+        else if (completedStages.size >= 8) motBadge.textContent = "Tinggal Sedikit Lagi Menuju Juara!";
+        else if (completedStages.size >= 4) motBadge.textContent = "Petualanganmu Makin Seru!";
+        else motBadge.textContent = "Ayo Kumpulkan Bintang!";
+      }
+
+      const speech = document.getElementById("captain-speech");
+      if (speech) {
+        const nextStage = STAGE_ORDER.find(s => !completedStages.has(s.id));
+        if (nextStage) {
+          speech.textContent = `Misi aktifmu sekarang: "${nextStage.title}" — ${nextStage.tip}`;
+        } else {
+          speech.textContent = "Luar biasa! Kamu sudah menyelesaikan semua 12 misi petualangan energi!";
+        }
+      }
+    }
+
+    function setCaptainTip(text) {
+      const speech = document.getElementById("captain-speech");
+      if (speech && text) speech.textContent = text;
+    }
+
+    function tiltCard(e, card) {
+      if (card.classList.contains("locked")) return;
+      const rect = card.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - 0.5;
+      const y = (e.clientY - rect.top) / rect.height - 0.5;
+      card.style.transform = `translateY(-6px) rotateX(${(-y * 8).toFixed(1)}deg) rotateY(${(x * 8).toFixed(1)}deg) scale(1.02)`;
+    }
+
+    function resetTiltCard(card) {
+      card.style.transform = "";
+    }
+
+    function renderMenuGrid() {
+      const grid = document.getElementById("menu-grid");
+      if (!grid) return;
+      grid.innerHTML = STAGE_ORDER.map((st, idx) => {
+        const done = completedStages.has(st.id);
+        const unlocked = isStageUnlocked(st.id);
+        const statusClass = done ? "done" : (unlocked ? "current" : "locked");
+        const statusBadge = done
+          ? `<span class="inline-flex items-center gap-1 rounded-full bg-[#dcf7df] px-2.5 py-0.5 text-xs font-extrabold text-[#247642]"><i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Tuntas</span>`
+          : unlocked
+          ? `<span class="inline-flex items-center gap-1 rounded-full bg-[#ff8b2b] text-white px-2.5 py-0.5 text-xs font-extrabold"><i data-lucide="play" class="w-3 h-3"></i> Misi Aktif</span>`
+          : `<span class="inline-flex items-center gap-1 rounded-full bg-[#e2edf3] px-2.5 py-0.5 text-xs font-bold text-[#526f82]"><i data-lucide="lock" class="w-3 h-3"></i> Terkunci</span>`;
+
+        return `
+          <button type="button"
+            style="--stagger: ${idx}"
+            onmouseenter="setCaptainTip('${safe(st.tip)}')"
+            onmousemove="tiltCard(event, this)"
+            onmouseleave="resetTiltCard(this)"
+            onclick="handleMenuClick('${st.id}', ${idx}, this)"
+            class="nav-chip lesson-card p-5 ${statusClass}">
+            <div class="flex items-start justify-between">
+              <span class="menu-icon-anim text-4xl">${unlocked ? st.icon : "🔒"}</span>
+              ${statusBadge}
+            </div>
+            <span class="block mt-2.5 text-lg font-extrabold text-[#075b9f]">${safe(st.title)}</span>
+            <span class="block text-xs font-medium text-[#35566d] mt-1">${safe(st.desc)}</span>
+          </button>
+        `;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleMenuClick(stageId, idx, btnEl) {
+      if (!isStageUnlocked(stageId)) {
+        const prevTitle = STAGE_ORDER[idx - 1].title;
+        notify(`Selesaikan "${prevTitle}" terlebih dahulu untuk membuka misi ini!`);
+        playTone("tryagain");
+        if (btnEl) {
+          btnEl.classList.remove("shake-lock");
+          void btnEl.offsetWidth;
+          btnEl.classList.add("shake-lock");
+        }
+        return;
+      }
+      playTone("menu");
+      if (stageId === "game" && !completedStages.has("game")) startGame();
+      if (stageId === "quiz" && !completedStages.has("quiz")) startQuiz();
+      if (stageId === "goals") completeStage("goals");
+      showPage(stageId);
+    }
+
+    /* NAVIGASI HALAMAN */
+    function selectAvatar(emoji, btnEl) {
+      selectedAvatar = emoji;
+      document.querySelectorAll(".avatar-opt").forEach(b => {
+        b.classList.remove("border-[#ff8b2b]", "bg-[#fff8e6]", "shadow-sm");
+        b.classList.add("border-[#b9dff0]", "bg-white");
+      });
+      if (btnEl) {
+        btnEl.classList.remove("border-[#b9dff0]", "bg-white");
+        btnEl.classList.add("border-[#ff8b2b]", "bg-[#fff8e6]", "shadow-sm");
+      }
+      playTone("tap");
+    }
+
+    function goToIdentity() {
+      if (student) {
+        showPage("menu");
+        return;
+      }
+      showPage("identity");
+      setTimeout(() => {
+        const inp = document.getElementById("student-name");
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function showPage(id) {
+      if ((id === "cover" || id === "identity") && student) {
+        id = "menu";
+      }
+      const stageIdx = STAGE_ORDER.findIndex(s => s.id === id);
+      if (stageIdx > 0 && !isStageUnlocked(id)) {
+        notify(`Selesaikan "${STAGE_ORDER[stageIdx - 1].title}" terlebih dahulu!`);
+        return;
+      }
+
+      document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+      const target = document.getElementById(id);
+      if (target) target.classList.add("active");
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      const header = document.getElementById("app-header");
+      if (id !== "cover" && id !== "identity") {
+        header.classList.remove("hidden");
+        updateMainMenuVisibility(id);
+      } else {
+        header.classList.add("hidden");
+      }
+
+      if (CAPTAIN_EXPLANATIONS[id]) {
+        renderCaptainGuide(id);
+      }
+
+      if (id === "menu") {
+        updateOverallProgress();
+        renderMenuGrid();
+      }
+      if (id === "teacher") renderTeacherResults();
+      if (id === "guide") renderGuide();
+      if (id === "goals") completeStage("goals");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function addStars(n, originEl) {
+      starsEarned += n;
+      flyStarToCounter(originEl);
+      const counter = document.getElementById("star-counter");
+      counter.innerHTML = `<i data-lucide="star" class="w-4 h-4 fill-[#ffc928] text-[#d97706]"></i> <span>${starsEarned} Bintang</span>`;
+      counter.classList.remove("star-pop");
+      void counter.offsetWidth;
+      counter.classList.add("star-pop");
+      if (window.lucide) lucide.createIcons();
+      syncStudentRecord({});
+    }
+
+    function notify(message) {
+      const t = document.getElementById("toast");
+      t.textContent = message;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 3500);
+    }
+
+    function confetti() {
+      ["#ffc928", "#ff8b2b", "#2fa35c", "#1677be", "#e75a48"].forEach(c => {
+        for (let j = 0; j < 6; j++) {
+          let e = document.createElement("i");
+          e.className = "confetti";
+          e.style.background = c;
+          e.style.left = (30 + Math.random() * 40) + "%";
+          e.style.top = "14%";
+          e.style.setProperty("--x", (Math.random() * 500 - 250) + "px");
+          document.body.appendChild(e);
+          setTimeout(() => e.remove(), 1600);
+        }
+      });
+    }
+
+    function safe(s) {
+      return String(s || "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" }[c]));
+    }
+
+    /* PENYIMPANAN DATA TERPADU (1 PROFIL SISWA = 1 BARIS DATA LENGKAP) */
+    function loadStoredState() {
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) records = parsed;
+        }
+        const savedUrl = localStorage.getItem(GSHEET_URL_KEY);
+        if (savedUrl) googleSheetWebhookUrl = savedUrl;
+      } catch (e) {}
+    }
+
+    function saveLocalRecords() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {}
+    }
+
+    function syncStudentRecord(updates = {}) {
+      if (!student) return;
+      if (!currentSessionId) {
+        currentSessionId = "S_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+      }
+
+      const pct = Math.round((completedStages.size / STAGE_ORDER.length) * 100);
+      const nowIso = new Date().toISOString();
+
+      let rec = records.find(r => r.sessionId === currentSessionId);
+      if (!rec) {
+        rec = {
+          sessionId: currentSessionId,
+          waktuMulai: nowIso,
+          waktuUpdate: nowIso,
+          nama: student.nama,
+          progres: `${completedStages.size}/${STAGE_ORDER.length} (${pct}%)`,
+          bintang: starsEarned,
+          videoStatus: "Belum",
+          apersepsi: "-",
+          skorGame: "-",
+          skorKuis: "-",
+          skorAsesmen: "-",
+          jawabanAsesmen: "-",
+          pemahamanRefleksi: "-",
+          catatanRefleksi: "-"
+        };
+        records.push(rec);
+      }
+
+      Object.assign(rec, updates, {
+        waktuUpdate: nowIso,
+        nama: student.nama,
+        progres: `${completedStages.size}/${STAGE_ORDER.length} (${pct}%)`,
+        bintang: starsEarned
+      });
+
+      saveLocalRecords();
+      renderTeacherResults();
+
+      if (googleSheetWebhookUrl) {
+        try {
+          fetch(googleSheetWebhookUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(rec)
+          });
+        } catch (e) {}
+      }
+    }
+
+    /* 1. FORM IDENTITAS */
+    document.getElementById("identity-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const namaInput = document.getElementById("student-name").value.trim();
+      if (!namaInput) return;
+      student = { nama: namaInput, avatar: selectedAvatar };
+      currentSessionId = "S_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+
+      const coverEl = document.getElementById("cover");
+      const identityEl = document.getElementById("identity");
+      if (coverEl) coverEl.remove();
+      if (identityEl) identityEl.remove();
+
+      const badge = document.getElementById("student-badge");
+      badge.textContent = `${student.avatar} ${student.nama}`;
+      badge.classList.remove("hidden");
+      addStars(1);
+      syncStudentRecord({});
+      showPage("menu");
+      notify(`Selamat datang, ${student.nama}! (+1 Bintang)`);
+      playTone("success");
+    });
+
+    /* 2. PETUNJUK PENGGUNAAN */
+    function renderGuide() {
+      const p = document.getElementById("guide-panel");
+      p.style.transform = "scale(0.98)";
+      setTimeout(() => { p.style.transform = "scale(1)"; }, 80);
+      p.innerHTML = `<p class="text-sm font-extrabold text-[#247642]">LANGKAH ${guideIndex + 1} DARI ${guideSteps.length}</p><p class="mt-3 text-xl sm:text-2xl font-bold leading-relaxed">${safe(guideSteps[guideIndex])}</p>`;
+      const dots = document.getElementById("guide-dots");
+      if (dots) {
+        dots.innerHTML = guideSteps.map((_, idx) =>
+          `<span class="h-3 rounded-full transition-all duration-300 ${idx === guideIndex ? 'w-8 bg-[#ff8b2b]' : 'w-3 bg-[#bfe4f7]'}"></span>`
+        ).join("");
+      }
+      document.getElementById("guide-prev-btn").disabled = guideIndex === 0;
+      document.getElementById("guide-next-btn").disabled = guideIndex === guideSteps.length - 1;
+      if (guideIndex >= guideMaxReached) guideMaxReached = guideIndex;
+      if (guideMaxReached >= guideSteps.length - 1) {
+        completeStage("guide", "next-from-guide", "Lanjut ke Tujuan Pembelajaran");
+      }
+    }
+    function guideMove(n) {
+      guideIndex = Math.max(0, Math.min(guideSteps.length - 1, guideIndex + n));
+      renderGuide();
+      playTone("tap");
+    }
+
+    /* 3. TUJUAN PEMBELAJARAN (FLIP CARD) */
+    function flipGoalCard(idx, cardEl) {
+      cardEl.classList.toggle("flipped");
+      flippedGoals.add(idx);
+      playTone("tap");
+      completeStage("goals");
+    }
+
+    /* 4. CAPAIAN PESERTA DIDIK */
+    function claimReadyBadge(btnEl) {
+      const btn = document.getElementById("badge-claim-btn");
+      const medal = document.getElementById("ready-medal-icon");
+      btn.innerHTML = `<i data-lucide="badge-check" class="w-5 h-5"></i> <span>Lencana Didapat</span>`;
+      btn.classList.remove("bg-[#ff8b2b]");
+      btn.classList.add("bg-[#2fa35c]");
+      if (medal) medal.classList.add("star-pop");
+      if (!completedStages.has("outcome")) {
+        addStars(1, btnEl);
+        confetti();
+        playTone("fanfare");
+      }
+      completeStage("outcome", "next-from-outcome", "Ke Video Pemantik");
+      notify("Lencana Siap Belajar berhasil diraih! (+1 Bintang)");
+    }
+
+    /* 5. VIDEO PEMANTIK (GOOGLE DRIVE) */
+    function getDrivePreviewUrl(url) {
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        return `https://drive.google.com/file/d/${match[1]}/preview`;
+      }
+      return url;
+    }
+
+    function handleVideoWatched(btnEl) {
+      const status = document.getElementById("video-status-text");
+      status.innerHTML = `<i data-lucide="badge-check" class="w-4 h-4 text-[#247642]"></i> <span>Hebat! Video pemantik telah selesai ditonton. Misi Apersepsi sekarang terbuka!</span>`;
+      status.classList.remove("text-[#075b9f]");
+      status.classList.add("text-[#247642]");
+      if (!completedStages.has("video")) {
+        addStars(1, btnEl);
+        playTone("success");
+        confetti();
+      }
+      syncStudentRecord({ videoStatus: "Sudah Ditonton" });
+      completeStage("video", "next-from-video", "Lanjut ke Apersepsi");
+    }
+
+    /* 6. APERSEPSI */
+    document.getElementById("apper-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const d = [1, 2, 3].map(i => document.getElementById("apper-" + i).value.trim());
+      if (d.some(v => !v)) {
+        notify("Isi ketiga pertanyaan apersepsi terlebih dahulu ya!");
+        return;
+      }
+      if (!completedStages.has("apperception")) {
+        addStars(2, e.submitter);
+      }
+      syncStudentRecord({
+        apersepsi: `1) ${d[0]} | 2) ${d[1]} | 3) ${d[2]}`
+      });
+      completeStage("apperception", "next-from-apperception", "Lanjut ke Materi Energi");
+      notify("Cerita apersepsimu tersimpan! (+2 Bintang)");
+      playTone("success");
+      showPage("energy");
+    });
+
+    /* 7, 8, 9. SIMULASI & TANTANGAN MINI MATERI */
+    let energyFactOpened = false;
+    function revealEnergyFact(boxEl) {
+      document.getElementById("energy-fact-detail").classList.remove("hidden");
+      document.getElementById("energy-fact-badge").textContent = "Terbuka!";
+      if (!energyFactOpened) {
+        energyFactOpened = true;
+        addStars(1, boxEl);
+        confetti();
+        playTone("success");
+      }
+    }
+
+    function simulateEnergy(idx, btnEl) {
+      const sim = energySimulations[idx];
+      document.getElementById("sim-source-icon").textContent = sim.sourceIcon;
+      document.getElementById("sim-icon").textContent = sim.icon;
+      document.getElementById("sim-title").textContent = sim.title;
+      document.getElementById("sim-desc").textContent = sim.desc;
+      document.querySelectorAll(".sim-btn").forEach(b => b.classList.remove("active-sim"));
+      if (btnEl) btnEl.classList.add("active-sim");
+      playTone("tap");
+    }
+
+    function toggleEarthSun(isSunny) {
+      const box = document.getElementById("earth-sim-box");
+      const txt = document.getElementById("earth-sim-text");
+      const sunSvg = document.getElementById("stage-sun-svg");
+      const earthIcon = document.getElementById("stage-earth-icon");
+      if (isSunny) {
+        box.className = "earth-stage rounded-3xl bg-[#fff9db] border-2 border-[#ffd75e] p-6 text-[#15324b]";
+        txt.textContent = "Saat Matahari bersinar cerah: Bumi terang benderang, suhu hangat, tumbuhan berfotosintesis, dan panel surya menghasilkan listrik!";
+        if (sunSvg) sunSvg.style.opacity = "1";
+        if (earthIcon) earthIcon.textContent = "🌍";
+        playTone("success");
+      } else {
+        box.className = "earth-stage rounded-3xl bg-[#0f2940] border-2 border-[#4e7fa3] p-6 text-white";
+        txt.textContent = "Jika tidak ada Matahari: Bumi menjadi gelap gulita, sangat dingin membeku, dan tumbuhan tidak bisa membuat makanan!";
+        if (sunSvg) sunSvg.style.opacity = "0.2";
+        if (earthIcon) earthIcon.textContent = "🌑";
+        playTone("tryagain");
+      }
+    }
+
+    function showBenefitDetail(type) {
+      const box = document.getElementById("benefit-interactive-box");
+      const txt = document.getElementById("benefit-interactive-text");
+      const vis = document.getElementById("benefit-anim-visual");
+      const details = {
+        tumbuhan: ["🌻", "Fotosintesis: Daun hijau menangkap cahaya Matahari + air + udara untuk membuat makanan bagi tumbuhan agar tumbuh subur!"],
+        hewan: ["🦋", "Kehangatan & Makanan: Hewan berjemur agar tubuhnya hangat, dan hewan pemakan tumbuhan mendapat makanan karena tumbuhan tumbuh subur berkat Matahari!"],
+        manusia: ["🧑", "Manfaat Sehari-hari: Menjemur baju jadi cepat kering, berjemur pagi membentuk vitamin D untuk tulang kuat, dan panel surya menghasilkan listrik!"]
+      };
+      if (details[type]) {
+        if (vis) vis.textContent = details[type][0];
+        txt.textContent = details[type][1];
+      }
+      box.classList.remove("hidden");
+      playTone("tap");
+    }
+
+    function dryClothesSim() {
+      if (laundryDryPct >= 100) {
+        laundryDryPct = 0;
+      }
+      laundryDryPct = Math.min(100, laundryDryPct + 35);
+      const bar = document.getElementById("laundry-progress");
+      const icon = document.getElementById("laundry-icon");
+      const status = document.getElementById("laundry-status");
+      const btn = document.getElementById("dry-laundry-btn");
+
+      if (bar) bar.style.width = laundryDryPct + "%";
+      if (laundryDryPct < 100) {
+        icon.innerHTML = `👕<span class="steam-rise">💨</span>`;
+        status.textContent = `Panas Matahari menguapkan air... Pakaian sudah ${laundryDryPct}% kering! Tekan lagi!`;
+        playTone("tap");
+      } else {
+        icon.textContent = "👕✨";
+        status.textContent = "Pakaian 100% kering dan harum berkat energi panas Matahari!";
+        btn.innerHTML = `<i data-lucide="rotate-ccw" class="w-4 h-4 transition-transform duration-500 group-hover:-rotate-180"></i> <span>Ulangi Jemur</span>`;
+        if (window.lucide) lucide.createIcons();
+        playTone("success");
+        confetti();
+      }
+    }
+
+    function checkMiniQuiz(stageId, isCorrect, btnEl) {
+      const fb = document.getElementById("mini-feedback-" + stageId);
+      if (isCorrect) {
+        btnEl.classList.remove("bg-white");
+        btnEl.classList.add("bg-[#dcf7df]", "border-[#2fa35c]", "text-[#1b5e34]");
+        fb.textContent = "Hebat! Jawabanmu benar. Tombol Lanjut sekarang sudah terbuka!";
+        fb.className = "mt-3 font-bold text-sm text-[#247642]";
+        if (!completedStages.has(stageId)) {
+          addStars(1, btnEl);
+          confetti();
+          playTone("success");
+        }
+        const nextMap = {
+          energy: ["next-from-energy", "Kenali Matahari"],
+          sun: ["next-from-sun", "Manfaat Matahari"],
+          benefits: ["next-from-benefits", "Ayo Main Game Sortir"]
+        };
+        completeStage(stageId, nextMap[stageId][0], nextMap[stageId][1]);
+      } else {
+        btnEl.classList.add("bg-[#ffe0db]", "border-[#e05745]");
+        fb.textContent = "Kurang tepat, baca kembali materi di atas lalu pilih jawaban yang benar ya!";
+        fb.className = "mt-3 font-bold text-sm text-[#a83d30]";
+        playTone("tryagain");
+        setTimeout(() => btnEl.classList.remove("bg-[#ffe0db]", "border-[#e05745]"), 700);
+      }
+    }
+
+    /* 10. GAME SORTIR */
+    function startGame() {
+      gameScore = 0;
+      gameDone = 0;
+      selectedCard = null;
+      document.getElementById("game-result").classList.add("hidden");
+      document.getElementById("game-feedback").textContent = "Pilih salah satu kartu di bawah, lalu ketuk kotak kelompoknya.";
+      document.querySelectorAll(".drop-zone").forEach(z => z.querySelectorAll(".sort-card").forEach(c => c.remove()));
+      const box = document.getElementById("sort-cards");
+      box.innerHTML = "";
+      [...gameCards].sort(() => Math.random() - 0.5).forEach((item, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.draggable = true;
+        b.style.setProperty("--stagger", i);
+        b.className = "stagger-item sort-card rounded-2xl border-2 border-[#b9dff0] bg-white p-4 text-left font-bold shadow-sm";
+        b.textContent = item.text;
+        b.dataset.group = item.group;
+        b.dataset.id = i;
+        b.onclick = () => selectCard(b);
+        b.addEventListener("dragstart", () => selectedCard = b);
+        box.appendChild(b);
+      });
+      updateGame();
+    }
+
+    function selectCard(card) {
+      document.querySelectorAll(".sort-card").forEach(c => c.classList.remove("selected"));
+      selectedCard = card;
+      card.classList.add("selected");
+      document.getElementById("game-feedback").textContent = "Bagus! Sekarang ketuk kotak Tumbuhan, Hewan, atau Manusia.";
+      playTone("tap");
+    }
+
+    document.querySelectorAll(".drop-zone").forEach(z => {
+      z.addEventListener("dragover", e => { e.preventDefault(); z.classList.add("over"); });
+      z.addEventListener("dragleave", () => z.classList.remove("over"));
+      z.addEventListener("drop", e => { e.preventDefault(); z.classList.remove("over"); placeCard(z); });
+      z.addEventListener("click", () => placeCard(z));
+    });
+
+    function placeCard(zone) {
+      if (!selectedCard || selectedCard.classList.contains("correct")) return;
+      const ok = selectedCard.dataset.group === zone.dataset.group;
+      selectedCard.classList.remove("selected");
+      if (ok) {
+        selectedCard.classList.add("correct");
+        zone.appendChild(selectedCard);
+        gameScore++;
+        gameDone++;
+        document.getElementById("game-feedback").textContent = "Tepat sekali! Itu manfaat Matahari bagi " + zone.dataset.group + ".";
+        playTone("success");
+        confetti();
+      } else {
+        selectedCard.classList.add("wrong");
+        document.getElementById("game-feedback").textContent = "Belum tepat, yuk coba kelompok lainnya!";
+        playTone("tryagain");
+        const tempCard = selectedCard;
+        setTimeout(() => tempCard && tempCard.classList.remove("wrong"), 650);
+      }
+      selectedCard = null;
+      updateGame();
+      if (gameDone === gameCards.length) {
+        if (!completedStages.has("game")) addStars(3, zone);
+        syncStudentRecord({ skorGame: `${gameScore}/${gameCards.length}` });
+        document.getElementById("game-result-copy").textContent = `Luar biasa! Skormu ${gameScore} dari ${gameCards.length} (+3 Bintang)`;
+        document.getElementById("game-result").classList.remove("hidden");
+        playTone("fanfare");
+        completeStage("game", "next-from-game", "Lanjut ke Kuis");
+      }
+    }
+
+    function updateGame() {
+      document.getElementById("game-score").textContent = `Skor: ${gameScore}/${gameCards.length}`;
+      document.getElementById("game-progress").style.width = (gameDone / gameCards.length * 100) + "%";
+    }
+
+    /* 11. KUIS BENAR / SALAH */
+    function renderQuizStarSlots() {
+      const filled = "⭐".repeat(quizScore);
+      const empty = "☆".repeat(Math.max(0, quizItems.length - quizScore));
+      return (filled + empty).split("").join(" ");
+    }
+
+    function startQuiz() {
+      quizIndex = 0;
+      quizScore = 0;
+      quizStreak = 0;
+      quizAnswered = false;
+      document.getElementById("quiz-result").classList.add("hidden");
+      document.getElementById("quiz-next").classList.add("hidden");
+      document.getElementById("quiz-streak-badge").classList.add("hidden");
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const q = quizItems[quizIndex];
+      const pct = Math.round((quizIndex / quizItems.length) * 100);
+      const card = document.getElementById("quiz-question-card");
+      card.classList.remove("quiz-correct-flash", "quiz-wrong-flash");
+
+      document.getElementById("quiz-question").textContent = q.q;
+      document.getElementById("quiz-count").textContent = `Soal ${quizIndex + 1} dari ${quizItems.length}`;
+      document.getElementById("quiz-pct-label").textContent = `${pct}%`;
+      document.getElementById("quiz-progress").style.width = pct + "%";
+      document.getElementById("quiz-stars").textContent = renderQuizStarSlots();
+
+      const fb = document.getElementById("quiz-feedback");
+      fb.textContent = "";
+      fb.classList.add("hidden");
+      fb.className = "hidden mt-5 rounded-2xl p-4 sm:p-5 font-bold border-2";
+      document.getElementById("quiz-actions").classList.remove("hidden");
+    }
+
+    function answerQuiz(ans) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      const q = quizItems[quizIndex];
+      const ok = ans === q.a;
+      const fb = document.getElementById("quiz-feedback");
+      const card = document.getElementById("quiz-question-card");
+      const streakBadge = document.getElementById("quiz-streak-badge");
+
+      fb.classList.remove("hidden");
+      if (ok) {
+        quizScore++;
+        quizStreak++;
+        addStars(1, card);
+        card.classList.add("quiz-correct-flash");
+        fb.innerHTML = `<div class="flex items-start gap-3"><span class="text-2xl">🌟</span><div><span class="block text-base font-extrabold">Hebat! Jawabanmu Tepat!</span><span class="block text-sm font-semibold mt-0.5">${safe(q.info)}</span></div></div>`;
+        fb.classList.add("bg-[#e8f7ec]", "border-[#8cd19e]", "text-[#1b5e34]");
+        if (quizStreak >= 2) {
+          streakBadge.innerHTML = `<i data-lucide="flame" class="w-3.5 h-3.5"></i> <span>Combo x${quizStreak}!</span>`;
+          streakBadge.classList.remove("hidden");
+          if (window.lucide) lucide.createIcons();
+        }
+        confetti();
+        playTone("success");
+      } else {
+        quizStreak = 0;
+        streakBadge.classList.add("hidden");
+        card.classList.add("quiz-wrong-flash");
+        fb.innerHTML = `<div class="flex items-start gap-3"><span class="text-2xl">💡</span><div><span class="block text-base font-extrabold">Yuk Perhatikan Lagi!</span><span class="block text-sm font-semibold mt-0.5">${safe(q.info)}</span></div></div>`;
+        fb.classList.add("bg-[#ffe9e5]", "border-[#f3a89c]", "text-[#a83d30]");
+        playTone("tryagain");
+      }
+      document.getElementById("quiz-actions").classList.add("hidden");
+      document.getElementById("quiz-stars").textContent = renderQuizStarSlots();
+      const nextBtn = document.getElementById("quiz-next");
+      nextBtn.innerHTML = quizIndex === quizItems.length - 1
+        ? `<i data-lucide="trophy" class="w-5 h-5"></i> <span>Lihat Hasil Kuis</span>`
+        : `<span>Soal Berikutnya</span> <i data-lucide="arrow-right" class="w-5 h-5"></i>`;
+      nextBtn.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function nextQuiz() {
+      quizIndex++;
+      if (quizIndex >= quizItems.length) {
+        document.getElementById("quiz-progress").style.width = "100%";
+        document.getElementById("quiz-pct-label").textContent = "100%";
+        document.getElementById("quiz-next").classList.add("hidden");
+        document.getElementById("quiz-result-copy").textContent = `Kamu menjawab benar ${quizScore} dari ${quizItems.length} soal! Terus semangat belajar energi Matahari.`;
+        document.getElementById("quiz-result").classList.remove("hidden");
+        syncStudentRecord({ skorKuis: `${quizScore}/${quizItems.length}` });
+        confetti();
+        playTone("fanfare");
+        completeStage("quiz", "next-from-quiz", "Lanjut ke Asesmen");
+      } else {
+        quizAnswered = false;
+        document.getElementById("quiz-next").classList.add("hidden");
+        renderQuiz();
+      }
+    }
+
+    /* 12. ASESMEN */
+    document.getElementById("assessment-form").addEventListener("submit", e => {
+      e.preventDefault();
+      let rawAnswers = [1, 2, 3].map(i => document.getElementById("assess-" + i).value.trim());
+      if (rawAnswers.some(v => !v)) {
+        notify("Jawab semua pertanyaan asesmen terlebih dahulu ya!");
+        return;
+      }
+      let answeredCount = rawAnswers.filter(v => v.length > 0).length;
+      let lowerAnswers = rawAnswers.map(a => a.toLowerCase());
+      let keys = [
+        ["energi", "kemampuan", "melakukan", "kegiatan", "kerja", "gerak", "tenaga", "aktivitas", "kekuatan", "daya", "usaha"],
+        ["matahari", "cahaya", "fotosintesis", "makanan", "tumbuh", "hidup", "masak", "daun", "sinar", "energi", "subur"],
+        ["vitamin", "mengeringkan", "menjemur", "kering", "jemur", "baju", "pakaian", "hangat", "terang", "cahaya", "sinar", "panas", "listrik", "surya", "tulang", "sehat"]
+      ];
+      let points = lowerAnswers.reduce((sum, a, i) => sum + (keys[i].some(k => a.includes(k)) ? 1 : 0), 0);
+      const conceptNote = points === 3
+        ? "Ketiga jawabanmu juga sudah memuat kata kunci konsep penting dengan sangat tepat!"
+        : points > 0
+        ? `${points} dari 3 jawabanmu sudah memuat kata kunci konsep utama. Hebat sudah berani menjelaskan dengan bahasamu sendiri!`
+        : "Hebat sudah berani menjelaskan dengan bahasamu sendiri! Ingat kembali kata kunci pentingnya: energi adalah kemampuan melakukan kegiatan, tumbuhan berfotosintesis dengan cahaya Matahari, dan Matahari membantu mengeringkan pakaian serta memberi cahaya/panas.";
+      const f = document.getElementById("assessment-feedback");
+      f.innerHTML = `<strong>Umpan balik belajarmu: ${answeredCount}/3 soal telah berhasil dijawab!</strong><p class="mt-2">${conceptNote}</p><p class="mt-2 text-sm font-bold text-[#247642]">Sekarang tahap Refleksi sudah terbuka!</p>`;
+      f.classList.remove("hidden");
+      if (!completedStages.has("assessment")) {
+        addStars(2, e.submitter);
+      }
+      syncStudentRecord({
+        skorAsesmen: `${answeredCount}/3 Terjawab (${points}/3 Konsep)`,
+        jawabanAsesmen: `1) ${rawAnswers[0]} | 2) ${rawAnswers[1]} | 3) ${rawAnswers[2]}`
+      });
+      completeStage("assessment", "next-from-assessment", "Lanjut ke Refleksi");
+      notify("Asesmen tersimpan! (+2 Bintang)");
+      playTone("success");
+    });
+
+    /* 13. REFLEKSI + SERTIFIKAT PENGHARGAAN */
+    document.getElementById("reflection-form").addEventListener("submit", e => {
+      e.preventDefault();
+      let checkedRadio = document.querySelector('input[name="understanding"]:checked');
+      let note = document.getElementById("reflection-new").value.trim();
+      if (!checkedRadio || !note) return;
+      let level = checkedRadio.value;
+      let copy = level === "Paham"
+        ? "Luar biasa! Kamu sudah memahami energi dan manfaat Matahari dengan sangat baik."
+        : level === "Cukup Paham"
+        ? "Bagus sekali! Kamu boleh mengulang bagian materi atau game kapan saja."
+        : "Tidak apa-apa, terus semangat! Tanyakan bagian yang belum dipahami kepada Bapak/Ibu Guru.";
+      if (!completedStages.has("reflection")) {
+        addStars(2, e.submitter);
+      }
+      completeStage("reflection");
+      syncStudentRecord({
+        pemahamanRefleksi: level,
+        catatanRefleksi: note
+      });
+
+      const studentNameDisplay = student ? student.nama : "Sahabat Energi";
+      const avatarDisplay = student ? student.avatar : "🧑‍🚀";
+      const el = document.getElementById("reflection-feedback");
+      el.innerHTML = `
+        <div class="rounded-2xl bg-[#e8f7ec] border-2 border-[#8cd19e] p-5">
+          <strong class="text-lg text-[#1b5e34]">${copy}</strong>
+          <p class="mt-2 text-sm">Ringkasan: Energi adalah kemampuan melakukan kegiatan. Matahari adalah sumber energi terbesar yang memberi cahaya dan panas bagi tumbuhan, hewan, dan manusia.</p>
+        </div>
+        <div class="stagger-item rounded-3xl bg-gradient-to-br from-[#fff9db] via-white to-[#eefaff] border-4 border-[#ffc928] p-6 sm:p-8 text-center shadow-lg">
+          <div class="text-5xl">${avatarDisplay} 🏆 🌞</div>
+          <p class="mt-2 text-xs font-extrabold tracking-widest text-[#b85200] uppercase">Sertifikat Penghargaan IPAS Kelas 4</p>
+          <h2 class="main-title mt-1 text-2xl sm:text-3xl font-bold text-[#075b9f]">Master Energi Matahari</h2>
+          <p class="mt-3 text-sm text-[#35566d]">Diberikan dengan bangga kepada:</p>
+          <p class="mt-1 text-2xl sm:text-3xl font-extrabold text-[#247642] underline decoration-[#ffc928] decoration-4">${safe(studentNameDisplay)}</p>
+          <p class="mt-3 text-sm font-bold text-[#075b9f]">Telah menuntaskan seluruh 12 misi dengan koleksi <strong>${starsEarned} Bintang Energi</strong>!</p>
+        </div>
+      `;
+      el.classList.remove("hidden");
+      confetti();
+      playTone("fanfare");
+      notify("Selamat! Kamu telah menyelesaikan seluruh petualangan belajar!");
+    });
+
+    /* PANEL GURU & EKSPOR EXCEL */
+    function unlockTeacher() {
+      if (document.getElementById("teacher-pin").value === teacherPin) {
+        document.getElementById("teacher-lock").classList.add("hidden");
+        document.getElementById("teacher-panel").classList.remove("hidden");
+        populateTeacher();
+        renderTeacherResults();
+        playTone("success");
+        notify("Pengaturan guru terbuka.");
+      } else {
+        playTone("tryagain");
+        notify("PIN belum tepat. PIN default adalah 1234.");
+      }
+    }
+
+    function toggleTeacherUnlockAll(val) {
+      teacherUnlockAll = val;
+      renderMenuGrid();
+      const activeSection = document.querySelector(".page.active");
+      if (activeSection) updateMainMenuVisibility(activeSection.id);
+      notify(val ? "Mode Pratinjau Guru aktif: semua slide terbuka." : "Mode Siswa aktif: slide terkunci berurutan.");
+    }
+
+    function populateTeacher() {
+      document.getElementById("teacher-gsheet-url").value = googleSheetWebhookUrl;
+      document.getElementById("teacher-video-url").value = driveVideoLink;
+      document.getElementById("teacher-guide").value = guideSteps.join("\n");
+      document.getElementById("teacher-quiz").value = quizItems.map(x => x.q + " | " + (x.a ? "benar" : "salah")).join("\n");
+      document.getElementById("teacher-game").value = gameCards.map(x => x.text + " | " + x.group).join("\n");
+      document.getElementById("teacher-assess").value = assessmentQuestions.join("\n");
+    }
+
+    function saveGSheetUrl() {
+      googleSheetWebhookUrl = document.getElementById("teacher-gsheet-url").value.trim();
+      try { localStorage.setItem(GSHEET_URL_KEY, googleSheetWebhookUrl); } catch (e) {}
+      notify(googleSheetWebhookUrl ? "URL Google Spreadsheet tersimpan! Data siswa akan otomatis diperbarui dalam 1 baris per siswa." : "URL Google Spreadsheet dihapus.");
+    }
+
+    function copyAppsScriptCode() {
+      const scriptCode = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var headers = ["ID Sesi", "Waktu Mulai", "Waktu Update", "Nama Siswa", "Progres", "Bintang", "Video Pemantik", "Jawaban Apersepsi", "Skor Game", "Skor Kuis", "Skor Asesmen", "Jawaban Asesmen", "Pemahaman Refleksi", "Catatan Refleksi"];
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(headers);
+  }
+  var data = JSON.parse(e.postData.contents);
+  var rowValues = [
+    data.sessionId || "",
+    data.waktuMulai ? new Date(data.waktuMulai).toLocaleString("id-ID") : "",
+    data.waktuUpdate ? new Date(data.waktuUpdate).toLocaleString("id-ID") : "",
+    data.nama || "",
+    data.progres || "",
+    data.bintang || 0,
+    data.videoStatus || "Belum",
+    data.apersepsi || "-",
+    data.skorGame || "-",
+    data.skorKuis || "-",
+    data.skorAsesmen || "-",
+    data.jawabanAsesmen || "-",
+    data.pemahamanRefleksi || "-",
+    data.catatanRefleksi || "-"
+  ];
+  var lastRow = sheet.getLastRow();
+  var updated = false;
+  if (data.sessionId && lastRow > 1) {
+    var ids = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < ids.length; i++) {
+      if (ids[i][0] === data.sessionId) {
+        sheet.getRange(i + 2, 1, 1, rowValues.length).setValues([rowValues]);
+        updated = true;
+        break;
+      }
+    }
+  }
+  if (!updated) {
+    sheet.appendRow(rowValues);
+  }
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+}`;
+      navigator.clipboard.writeText(scriptCode).then(() => {
+        notify("Kode Google Apps Script disalin! Tempel di Ekstensi > Apps Script di Google Sheet.");
+      }).catch(() => {
+        alert("Salin kode berikut ke Google Apps Script:\n\n" + scriptCode);
+      });
+    }
+
+    function saveVideoUrl() {
+      const val = document.getElementById("teacher-video-url").value.trim();
+      if (val) {
+        driveVideoLink = val;
+        const iframe = document.getElementById("drive-video-iframe");
+        const directLink = document.getElementById("drive-direct-link");
+        if (iframe) iframe.src = getDrivePreviewUrl(driveVideoLink);
+        if (directLink) directLink.href = driveVideoLink;
+        notify("Link video Google Drive berhasil diperbarui.");
+      }
+    }
+
+    function saveTeacherSettings() {
+      let g = document.getElementById("teacher-guide").value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (g.length) guideSteps = g;
+      let qi = document.getElementById("teacher-quiz").value.split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x.length === 2);
+      if (qi.length) quizItems = qi.map(x => ({ q: x[0], a: x[1].toLowerCase() === "benar", info: "Periksa kembali materi energi dan Matahari." }));
+      let gi = document.getElementById("teacher-game").value.split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x.length === 2);
+      if (gi.length) gameCards = gi.map(x => ({ text: x[0], group: x[1] }));
+      let ai = document.getElementById("teacher-assess").value.split("\n").map(x => x.trim()).filter(Boolean);
+      if (ai.length) {
+        assessmentQuestions = ai;
+        ["label-assess-1", "label-assess-2", "label-assess-3"].forEach((id, i) => {
+          let el = document.getElementById(id);
+          if (el && ai[i]) el.textContent = ai[i];
+        });
+      }
+      renderGuide();
+      notify("Pengaturan materi berhasil diterapkan!");
+    }
+
+    function changePin() {
+      let p = document.getElementById("teacher-new-pin").value.trim();
+      if (p.length < 4) {
+        notify("PIN baru minimal 4 angka.");
+        return;
+      }
+      teacherPin = p;
+      document.getElementById("teacher-new-pin").value = "";
+      notify("PIN guru berhasil diperbarui.");
+    }
+
+    function renderTeacherResults() {
+      const b = document.getElementById("teacher-results");
+      const cnt = document.getElementById("record-count");
+      if (cnt) cnt.textContent = records.length;
+      if (!b) return;
+      b.innerHTML = records.length
+        ? records.slice().reverse().map((r, i) => `
+            <tr>
+              <td class="font-bold">${records.length - i}</td>
+              <td class="font-extrabold text-[#075b9f]">${safe(r.nama)}</td>
+              <td class="text-xs whitespace-nowrap">${safe(new Date(r.waktuUpdate || r.waktuMulai).toLocaleString("id-ID"))}</td>
+              <td>
+                <span class="block font-bold text-[#247642]">${safe(r.progres || "-")}</span>
+                <span class="text-xs font-bold text-[#8a6200]">${safe(r.bintang ?? 0)} Bintang</span>
+              </td>
+              <td class="text-xs">
+                <span class="block font-bold">Video: ${safe(r.videoStatus || "Belum")}</span>
+                <span class="block mt-1 text-[#35566d]">Apersepsi: ${safe(r.apersepsi || "-")}</span>
+              </td>
+              <td class="text-xs whitespace-nowrap">
+                <span class="block font-bold">Game: ${safe(r.skorGame || "-")}</span>
+                <span class="block font-bold mt-1">Kuis: ${safe(r.skorKuis || "-")}</span>
+              </td>
+              <td class="text-xs">
+                <span class="block font-bold">Skor Konsep: ${safe(r.skorAsesmen || "-")}</span>
+                <span class="block mt-1 text-[#35566d]">${safe(r.jawabanAsesmen || "-")}</span>
+              </td>
+              <td class="text-xs">
+                <span class="block font-bold">${safe(r.pemahamanRefleksi || "-")}</span>
+                <span class="block mt-1 text-[#35566d]">${safe(r.catatanRefleksi || "-")}</span>
+              </td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="8" class="text-center text-slate-500 py-6">Belum ada data profil siswa tersimpan.</td></tr>`;
+    }
+
+    function getConsolidatedRows() {
+      return records.map((r, index) => ({
+        "No": index + 1,
+        "Nama Siswa": r.nama || "-",
+        "Waktu Mulai": r.waktuMulai ? new Date(r.waktuMulai).toLocaleString("id-ID") : "-",
+        "Waktu Update Terakhir": r.waktuUpdate ? new Date(r.waktuUpdate).toLocaleString("id-ID") : "-",
+        "Progres Belajar": r.progres || "-",
+        "Total Bintang": r.bintang ?? 0,
+        "Video Pemantik": r.videoStatus || "Belum",
+        "Jawaban Apersepsi": r.apersepsi || "-",
+        "Skor Game Sortir": r.skorGame || "-",
+        "Skor Kuis Benar/Salah": r.skorKuis || "-",
+        "Skor Konsep Asesmen": r.skorAsesmen || "-",
+        "Jawaban Asesmen": r.jawabanAsesmen || "-",
+        "Pemahaman Refleksi": r.pemahamanRefleksi || "-",
+        "Catatan Refleksi": r.catatanRefleksi || "-"
+      }));
+    }
+
+    function exportExcel() {
+      if (!records.length) {
+        notify("Belum ada data siswa untuk diunduh ke Excel.");
+        return;
+      }
+      const rows = getConsolidatedRows();
+
+      if (window.XLSX) {
+        const ws = XLSX.utils.json_to_sheet(rows);
+        ws["!cols"] = [
+          { wch: 5 },
+          { wch: 24 },
+          { wch: 20 },
+          { wch: 20 },
+          { wch: 16 },
+          { wch: 13 },
+          { wch: 16 },
+          { wch: 45 },
+          { wch: 16 },
+          { wch: 18 },
+          { wch: 18 },
+          { wch: 45 },
+          { wch: 18 },
+          { wch: 35 }
+        ];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rekap Lengkap Siswa");
+        XLSX.writeFile(wb, "Rekap-Hasil-IPAS-Energi-Kelas4.xlsx");
+        notify("File Excel (.xlsx) terpadu berhasil diunduh!");
+      } else {
+        exportCsv();
+      }
+    }
+
+    function exportCsv() {
+      if (!records.length) {
+        notify("Belum ada data untuk diekspor.");
+        return;
+      }
+      const rows = getConsolidatedRows();
+      const headers = Object.keys(rows[0]);
+      const csv = "\uFEFF" + [
+        headers.join(";"),
+        ...rows.map(row => headers.map(h => `"${String(row[h] ?? "").replace(/"/g, '""')}"`).join(";"))
+      ].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Rekap-Hasil-IPAS-Energi-Kelas4.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      notify("File CSV terpadu untuk Excel berhasil diunduh!");
+    }
+
+    function clearLocalRecords() {
+      records = [];
+      saveLocalRecords();
+      renderTeacherResults();
+      notify("Data lokal di browser berhasil dibersihkan.");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+      loadStoredState();
+      renderGuide();
+      renderMenuGrid();
+    });
+  </script>
+</body>
+</html>
